@@ -4,7 +4,8 @@ Run: python -m pytest test_retrieval.py   (or plain: python test_retrieval.py)
 """
 from PIL import Image
 
-from main import aggregate_scores, clean_query, decide_match, tile_views
+from main import (aggregate_scores, clean_query, counterfactuals, is_rejected,
+                  tile_box, tile_views)
 
 
 def test_clean_query_strips_temporal_clause():
@@ -39,21 +40,29 @@ def test_aggregate_lets_tile_rescue_small_object():
     assert max(scores, key=scores.get) == ("V3", 5.0)
 
 
-def test_decide_match_rejects_low_score_and_low_margin():
-    # Rejects when score < MIN_SCORE (e.g. Q20 absent red bicycle)
-    low_score = {("V1", 20.0): 0.2324, ("V2", 10.0): 0.2100}
-    assert decide_match(low_score) is None
-    # Rejects when margin over next-best video < MIN_MARGIN
-    low_margin = {("V4", 51.0): 0.2521, ("V1", 10.0): 0.2446}
-    assert decide_match(low_margin) is None
-    # Accepts when both score and cross-video margin pass
-    good = {("V2", 20.0): 0.3241, ("V1", 10.0): 0.2004}
-    assert decide_match(good) == ("V2", 20.0, 0.3241)
+def test_rejection_rule():
+    # Stage 3: absent near-miss (yellow bus, white bus in footage)
+    # has strongly negative colour diff; genuine matches do not.
+    assert is_rejected(-0.018, -0.011)
+    assert not is_rejected(0.008, 0.002)
+    assert not is_rejected(0.037, -0.011)
+    cfs = counterfactuals("Find a bright yellow school bus")
+    assert any("white" in c for c in cfs)
+
+
+def test_tile_box_is_square_region():
+    # Contact-sheet square must be the tile region that scored best:
+    # side 75% of frame height, mapped onto the 480x270 thumbnail.
+    x0, y0, x1, y1 = tile_box("tile11", 1920, 1080, 480, 270)
+    assert abs((x1 - x0) - (y1 - y0)) < 1.0  # square on thumbnail
+    assert abs((y1 - y0) - 0.75 * 270) < 1.0
+    assert tile_box("full", 1920, 1080, 480, 270) is None
 
 
 if __name__ == "__main__":
     test_clean_query_strips_temporal_clause()
     test_tile_views_cover_frame()
     test_aggregate_lets_tile_rescue_small_object()
-    test_decide_match_rejects_low_score_and_low_margin()
-    print("4 tests passed")
+    test_rejection_rule()
+    test_tile_box_is_square_region()
+    print("5 tests passed")

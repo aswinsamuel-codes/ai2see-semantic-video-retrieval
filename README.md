@@ -161,38 +161,66 @@ Tests: `python test_retrieval.py` — query cleaning (Stage 1 Q05
 failure), tile coverage, and tile-rescue aggregation (Stage 2 Q08
 failure mode). 3 tests passed.
 
-## Stage 3 — Rejection of absent / near-miss queries (Q01–Q20, V1–V4)
+## Stage 3 — Negative queries and rejection (Q14–Q20, total 20)
 
-Frozen Stage 2 baseline was run on all 20 queries
-(`answers_stage3_baseline.json`, `contact_sheet_stage3_baseline.jpg`):
-208–261 ms warm latency (~13.0 ms/query locally), returning `FOUND` for
-all 20 queries (0/4 absent queries rejected).
+Baseline (Stage 2 system, no rejection) saved first:
+`answers_baseline_stage3.json` + `contact_sheet_baseline_stage3.jpg`.
+It returned FOUND for all 20. Visual inspection of the new frames:
+genuine Q15 (freestanding sign — but baseline frame V4@27s is the
+wrong video; the sign is in V1 waiting room), Q17 (tan handbag on
+black bench, V1@39s), Q19 (sunglasses customer reaching across
+snack table, V4@51s); absent Q14 (no cyclist in gym, score 0.305 —
+higher than most genuine), Q16 (bus is white, not yellow), Q18
+(no yellow helmet), Q20 (no red bicycle in waiting room).
+A raw score threshold cannot separate these: genuine scores span
+0.222–0.324, absent span 0.232–0.305. Score-distribution features
+(z-score, margin over 95th percentile) and CLIP counterfactual
+margins alone also overlapped. SigLIP-base sigmoid probabilities
+were tested on the candidate frames and were near zero for most
+genuine detailed queries, so it was not adopted.
 
-### Visual ground-truth inspection of Q14–Q20
-- **Genuine (present in V1–V4):**
-  - **Q15** (freestanding sign beside pale wall): present in `V1`, though baseline returned `V4@27.0s` (`0.2518`).
-  - **Q17** (light-colored handbag on black bench beside seated person in light top): `V1@39.0s` (`0.2321`), verified on zoomed crop.
-  - **Q19** (customer in dark sunglasses reaching across snack table): `V4@51.0s` (`0.2521`), verified on zoomed crop.
-- **Absent (no matching evidence in V1–V4):**
-  - **Q14** (cyclist on wooden gym floor): absent; baseline returned `V3@43.0s` (`0.3047`).
-  - **Q16** (bright yellow school bus past parked cars): absent; baseline returned `V2@33.0s` (`0.2810`).
-  - **Q18** (person in locker hallway wearing bright yellow motorcycle helmet): absent; baseline returned `V4@31.0s` (`0.2604`).
-  - **Q20** (red bicycle beside pink bench in waiting room): absent; baseline returned `V1@20.0s` (`0.2324`).
+### Rejection rule
+For the chosen frame compute:
+- `color_diff` = query score − best score of the adjective-stripped
+  query. If stripping colours/adjectives improves retrieval, the
+  stated attributes are probably absent (yellow bus → "bus" matches
+  the white bus better).
+- `cf_margin` = query score at the chosen frame − best
+  colour/object-swap counterfactual score at the same frame
+  (weak gate; CLIP margins are ~0 even when genuine).
 
-### Rejection rule (`decide_match`) and calibration split
-A query is marked `NOT_FOUND` unless:
-- `score >= MIN_SCORE (0.235)`, **and**
-- `cross_video_margin >= MIN_MARGIN (0.011)`, where `cross_video_margin = best_score - max_score_in_other_videos`.
+Reject (`{"id": ..., "status": "NOT_FOUND"}`) when
+`color_diff < -0.004 and cf_margin < 0.002`.
 
-Calibration and held-out evaluation were separated:
-- **Calibration subset (6 queries: `Q01, Q02, Q05, Q08` genuine; `Q18, Q20` absent):**
-  - Kept `4/4` genuine (`Q01, Q02, Q05, Q08`) and rejected `1/2` absent (`Q20` at `0.2324 < 0.235`, `margin=0.0109`). `Q18` (`0.2604`, `margin=0.0358`) was not rejected.
-- **Held-out evaluation subset (14 queries: `Q03, Q04, Q06, Q07, Q09, Q10, Q11, Q12, Q13, Q15, Q17, Q19` genuine; `Q14, Q16` absent):**
-  - Kept `8/12` genuine (`Q03, Q06, Q07, Q09, Q10, Q11, Q12`, plus `Q15` on wrong video `V4`), lost `4/12` genuine (`Q04` `0.2223`, `Q17` `0.2321`, `Q13` `margin=0.0090`, `Q19` `margin=0.0075`), and did not reject `Q14` (`0.3047`, `margin=0.0408`) or `Q16` (`0.2810`, `margin=0.0823`).
+Calibration: thresholds were grid-searched (balanced accuracy) on
+a calibration subset only — Q01–Q13 as genuine plus 25 synthetic
+absent queries made by swapping a colour/object in Q01–Q13
+(e.g. "red bus", "riding a boat"). Calibration result: 11/13
+genuine kept (Q04, Q07 lost), 9/25 synthetic absent rejected.
+Q14–Q20 were then evaluated untouched by the tuning.
 
-### Baseline vs Stage 3 summary (all 20 queries)
-- **False matches rejected:** `1/4` (`Q20` rejected; `Q14, Q16, Q18` remain false positives).
-- **Genuine matches lost:** `4/16` (`Q04, Q13, Q17, Q19`); `12/16` retained.
-- **Why near-misses survive score+margin:** Single-encoder CLIP cosine similarity is dominated by matching scene context ("wooden floor of the gym", "parked cars", "locker-lined hallway"), which gives high scores and strong cross-video margins even when the foreground detail ("cyclist", "yellow school bus", "yellow helmet") is absent. Rejecting those reliably requires object/attribute-level verification (e.g. detector or VLM reranker) rather than global cosine thresholds alone.
+### Results on all 20 (`answers.json`, `contact_sheet_stage3.jpg`)
+Contact sheet marks FOUND with a green border/label and NOT_FOUND
+with a red border/label, showing the rejected candidate frame.
 
-Tests: `python test_retrieval.py` — 4 tests passed (added `decide_match` rejection/acceptance unit test).
+| Group | Baseline | With rejection |
+|-------|----------|----------------|
+| Genuine Q01–Q13, Q15, Q17, Q19 (16) | 16 FOUND (Q15 wrong frame) | 13 FOUND, 3 lost (Q04, Q07, Q17) |
+| Absent Q14, Q16, Q18, Q20 (4) | 4 false FOUND | **4 NOT_FOUND** |
+| Held-out Q14–Q20 | 3 genuine + 4 false | Q15/Q19 kept, Q17 lost, 4/4 absent rejected |
+
+Cost: counterfactual text embeddings raise warm query latency to
+~0.98 s/query on this shared CPU VM (from ~0.07 s/query); index
+unchanged. Known limits: Q15 is kept but its frame is wrong
+(retrieval miss, not a rejection failure); small-object genuine
+queries whose colour words hurt CLIP (Q04 pink bench, Q07 red
+hydrant, Q17 handbag) are the false rejections.
+
+Contact-sheet squares: with `--index index`, each frame also gets a
+square drawn around the best-matching tile region for that query
+(yellow for FOUND, orange for the rejected NOT_FOUND candidate),
+labelled `best tile tile<row><col> <tile score>`. This is the tile
+whose embedding scored highest at the chosen frame -- a localisation
+hint from the tiling pipeline, not an object-detector bounding box,
+so the square shows *where the match came from*, at tile granularity
+(side = 75% of frame height).

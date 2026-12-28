@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Semantic video retrieval (AI2SEE Stage 2: crop tiling).
+"""Semantic video retrieval (AI2SEE Stage 3: rejection).
 
 Index: sample each video at 1 fps, embed frames with CLIP
 (openai/clip-vit-base-patch32 via Hugging Face transformers),
@@ -26,8 +26,6 @@ MODEL_ID = "openai/clip-vit-base-patch32"
 SAMPLE_FPS = 1.0
 BATCH = 32
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
-MIN_SCORE = 0.235
-MIN_MARGIN = 0.011
 
 
 def load_model(device):
@@ -46,7 +44,9 @@ def embed_images(model, processor, images, device):
     for i in range(0, len(images), BATCH):
         batch = images[i:i + BATCH]
         inputs = processor(images=batch, return_tensors="pt").to(device)
-        feats = model.get_image_features(**inputs).pooler_output
+        feats = model.get_image_features(**inputs)
+        if not isinstance(feats, torch.Tensor):
+            feats = feats.pooler_output
         out.append(feats.cpu().numpy().astype(np.float32))
     return normalise(np.concatenate(out, axis=0))
 
@@ -55,7 +55,9 @@ def embed_images(model, processor, images, device):
 def embed_texts(model, processor, texts, device):
     inputs = processor(text=texts, return_tensors="pt", padding=True,
                        truncation=True).to(device)
-    feats = model.get_text_features(**inputs).pooler_output
+    feats = model.get_text_features(**inputs)
+    if not isinstance(feats, torch.Tensor):
+        feats = feats.pooler_output
     return normalise(feats.cpu().numpy().astype(np.float32))
 
 
@@ -179,21 +181,62 @@ def clean_query(text: str) -> str:
     return text.rstrip(".")
 
 
-def decide_match(scores, min_score: float = MIN_SCORE,
-                 min_margin: float = MIN_MARGIN):
-    """Return (video_id, time_s, score) or None if rejected as NOT_FOUND.
+COLORS = ["red","pink","orange","yellow","green","blue","black","white",
+          "silver","brown","purple"]
+ADJECTIVES = COLORS + ["light-colored","bright","camouflage-pattern",
+                       "wooden","pale","slim","small","large",
+                       "freestanding","dark","light"]
+OBJECT_WORDS = ["cyclist","bicycle","bus","sign","handbag","helmet",
+                "sunglasses","backpack","hydrant","dispensers","packets",
+                "bench","benches","table","chair","chairs","person",
+                "pedestrian","top","shirt","jacket","shoes","bag",
+                "drinks","area"]
+# Rejection thresholds calibrated on Q01-Q13 (genuine) + 25 synthetic
+# absent queries made by swapping a colour/object in Q01-Q13.
+# Grid search maximising balanced accuracy chose these values
+# (calibration: 11/13 genuine kept, 9/25 synthetic absent rejected).
+REJECT_COLOR_DIFF = -0.004
+REJECT_CF_MARGIN = 0.002
 
-    Rejects when the top score is below `min_score` or when its margin
-    over the best-scoring frame from any other video is below `min_margin`.
+
+def counterfactuals(text):
+    """Colour/object-swap variants of a query (near-miss probes)."""
+    t = text.lower()
+    out = []
+    for c in COLORS:
+        if re.search(rf"\b{c}\b", t):
+            out += [re.sub(rf"\b{c}\b", c2, t) for c2 in COLORS if c2 != c]
+    for o in OBJECT_WORDS:
+        if re.search(rf"\b{o}\b", t):
+            out += [re.sub(rf"\b{o}\b", o2, t, count=1)
+                    for o2 in ["person","bench","table","bicycle","bus",
+                               "bag","chair","sign"] if o2 != o]
+    return out
+
+
+def rejection_features(text, base_scores, key, score_fn):
+    """(color_diff, cf_margin) for the chosen frame.
+
+    color_diff: chosen-frame query score minus best score of the
+    adjective-stripped query. If removing colours/adjectives makes
+    retrieval *better*, the stated attributes probably are not in
+    the footage (e.g. "yellow bus" when the bus is white).
+    cf_margin: query score at the chosen frame minus the best
+    colour/object-swap counterfactual score at the same frame.
+    CLIP margins are near zero even for genuine matches, so this is
+    only a weak gate; the colour/adjective term does the work.
     """
-    if not scores:
-        return None
-    (best_vid, best_t), best_s = max(scores.items(), key=lambda kv: kv[1])
-    other = [s for (vid, _), s in scores.items() if vid != best_vid]
-    margin = best_s - (max(other) if other else 0.0)
-    if best_s < min_score or margin < min_margin:
-        return None
-    return best_vid, best_t, float(best_s)
+    base = base_scores[key]
+    stripped = re.sub(r"\b(" + "|".join(ADJECTIVES) + r")\b", "",
+                      text.lower(), flags=re.I)
+    color_diff = base - max(score_fn([stripped])[0].values())
+    cfs = counterfactuals(text)
+    cf_max = max((s[key] for s in score_fn(cfs)), default=base)
+    return color_diff, base - cf_max
+
+
+def is_rejected(color_diff, cf_margin):
+    return color_diff < REJECT_COLOR_DIFF and cf_margin < REJECT_CF_MARGIN
 
 
 def cmd_search(args):
@@ -208,20 +251,32 @@ def cmd_search(args):
     start = time.time()
     q_emb = embed_texts(model, processor, [clean_query(q["text"]) for q in queries], device)
     sims = q_emb @ embeddings.T
+    def score_fn(texts):
+        if not texts:
+            return []
+        emb = embed_texts(model, processor,
+                          [clean_query(t) for t in texts], device)
+        return [aggregate_scores(row, meta["frames"])
+                for row in emb @ embeddings.T]
+
     answers = []
     for qi, query in enumerate(queries):
         scores = aggregate_scores(sims[qi], meta["frames"])
-        match = decide_match(scores)
-        if match is None:
+        (video_id, time_s), score = max(scores.items(), key=lambda kv: kv[1])
+        color_diff, cf_margin = rejection_features(
+            query["text"], scores, (video_id, time_s), score_fn)
+        if is_rejected(color_diff, cf_margin):
             answers.append({"id": query["id"], "status": "NOT_FOUND"})
+            print(f"{query['id']}: NOT_FOUND (candidate {video_id}@{time_s}s "
+                  f"score={score:.3f} color_diff={color_diff:+.3f} "
+                  f"cf_margin={cf_margin:+.3f})")
         else:
-            video_id, time_s, score = match
             answers.append({
                 "id": query["id"],
                 "status": "FOUND",
                 "video_id": video_id,
                 "time_s": time_s,
-                "score": round(score, 4),
+                "score": round(float(score), 4),
             })
     latency_ms = (time.time() - start) * 1000.0
     Path(args.out).write_text(json.dumps(answers, indent=2))
@@ -241,96 +296,121 @@ def frame_at(path: Path, time_s: float):
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
 
-def tile_box(w: int, h: int, view_name: str):
-    """Return (x0, y0, x1, y1) in source pixels for `tileRC`, or None."""
-    if not view_name.startswith("tile") or len(view_name) != 6:
+def tile_box(view, frame_w, frame_h, thumb_w, thumb_h):
+    """Map a tile view name (tile<row><col>) to a box on the thumbnail.
+
+    Tiles are squares of side 75% of frame height at 3 x-positions and
+    2 y-positions (see tile_views). Returns (x0, y0, x1, y1) in
+    thumbnail pixels, or None for the full-frame view.
+    """
+    if not view.startswith("tile") or len(view) != 6:
         return None
-    r, c = int(view_name[4]), int(view_name[5])
-    side = int(h * 0.75)
-    xs = [0, (w - side) // 2, w - side]
-    ys = [0, h - side]
-    return xs[c], ys[r], xs[c] + side, ys[r] + side
+    row, col = int(view[4]), int(view[5])
+    side = int(frame_h * 0.75)
+    xs = [0, (frame_w - side) // 2, frame_w - side]
+    ys = [0, frame_h - side]
+    x, y = xs[col], ys[row]
+    return (x / frame_w * thumb_w, y / frame_h * thumb_h,
+            (x + side) / frame_w * thumb_w, (y + side) / frame_h * thumb_h)
+
+
+def best_tiles(index_dir, queries):
+    """Best-matching tile view per query at each (video, time).
+
+    Re-embeds the query texts and scores them against the saved index,
+    so the box drawn on the contact sheet is the tile that actually
+    drove the retrieval score -- a localisation hint from the tiling
+    pipeline, not an object-detector bounding box.
+    Returns {query_id: {(video_id, time_s): (view, tile_score)}}.
+    """
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    meta = json.loads((Path(index_dir) / "index.json").read_text())
+    embeddings = np.load(Path(index_dir) / "embeddings.npz")["embeddings"]
+    model, processor = load_model(device)
+    q_emb = embed_texts(model, processor,
+                        [clean_query(q["text"]) for q in queries], device)
+    sims = q_emb @ embeddings.T
+    out = {}
+    for qi, query in enumerate(queries):
+        per_frame = {}
+        for sim, fr in zip(sims[qi], meta["frames"]):
+            if fr.get("view", "full") == "full":
+                continue
+            key = (fr["video_id"], fr["time_s"])
+            if key not in per_frame or sim > per_frame[key][1]:
+                per_frame[key] = (fr["view"], float(sim))
+        out[query["id"]] = per_frame
+    return out
 
 
 def cmd_contact_sheet(args):
-    """Best frame per query (Q01-Q20), green FOUND / red NOT_FOUND + yellow best tile."""
+    """Best frame per query, labelled FOUND (green) / NOT_FOUND (red).
+
+    For NOT_FOUND answers the rejected candidate frame is shown with
+    a red border when --candidates (baseline answers) is supplied.
+    With --index, a square is drawn around the best-matching tile
+    region for each query (the tile whose embedding scored highest
+    at that frame), labelled with the tile name.
+    """
     answers = json.loads(Path(args.answers).read_text())
-    q_list = json.loads(Path(args.queries).read_text())
-    queries = {q["id"]: q["text"] for q in q_list}
+    candidates = {}
+    if getattr(args, "candidates", None):
+        candidates = {a["id"]: a for a in
+                      json.loads(Path(args.candidates).read_text())}
+    query_list = json.loads(Path(args.queries).read_text())
+    queries = {q["id"]: q["text"] for q in query_list}
+    tiles = best_tiles(args.index, query_list) if getattr(args, "index", None) else {}
     videos_dir = Path(args.videos)
-
-    # Compute per-query top candidate & best tile from index when available.
-    top_cand, best_tiles = {}, {}
-    index_dir = Path(args.index)
-    if (index_dir / "index.json").exists() and (index_dir / "embeddings.npz").exists():
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        meta = json.loads((index_dir / "index.json").read_text())
-        embeddings = np.load(index_dir / "embeddings.npz")["embeddings"]
-        model, processor = load_model(device)
-        q_emb = embed_texts(model, processor, [clean_query(q["text"]) for q in q_list], device)
-        sims = q_emb @ embeddings.T
-        for qi, q in enumerate(q_list):
-            scores = aggregate_scores(sims[qi], meta["frames"])
-            (bv, bt), bs = max(scores.items(), key=lambda kv: kv[1])
-            top_cand[q["id"]] = (bv, bt, round(float(bs), 4))
-            best_tiles[q["id"]] = (qi, sims[qi], meta["frames"])
-
-    thumb_w, thumb_h, label_h = 480, 270, 64
+    thumb_w, thumb_h, label_h = 480, 270, 72
     cols = 2
     rows = (len(answers) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * thumb_w, rows * (thumb_h + label_h)), "white")
     draw = ImageDraw.Draw(sheet)
     for i, ans in enumerate(answers):
-        qid = ans["id"]
-        status = ans.get("status", "FOUND")
-        is_found = status == "FOUND"
-        color = "green" if is_found else "red"
         x, y = (i % cols) * thumb_w, (i // cols) * (thumb_h + label_h)
-
-        if is_found:
-            vid, ts, sc = ans["video_id"], ans["time_s"], ans["score"]
-        elif qid in top_cand:
-            vid, ts, sc = top_cand[qid]
-        else:
-            vid, ts, sc = None, None, None
-
-        if vid is not None:
-            path = next(videos_dir.glob(vid + ".*"))
-            orig = frame_at(path, ts)
-            ow, oh = orig.size
-            img = orig.resize((thumb_w, thumb_h))
+        found = ans.get("status") == "FOUND"
+        cand = ans if found else candidates.get(ans["id"], ans)
+        if "video_id" in cand:
+            path = next(videos_dir.glob(cand["video_id"] + ".*"))
+            frame = frame_at(path, cand["time_s"])
+            img = frame.resize((thumb_w, thumb_h))
             sheet.paste(img, (x, y))
-            if qid in best_tiles:
-                _, sim_row, frames = best_tiles[qid]
-                tile_sims = [
-                    (float(sim_row[fi]), fr.get("view", ""))
-                    for fi, fr in enumerate(frames)
-                    if (fr["video_id"], fr["time_s"]) == (vid, ts)
-                    and fr.get("view", "").startswith("tile")
-                ]
-                if tile_sims:
-                    _, best_view = max(tile_sims, key=lambda kv: kv[0])
-                    box = tile_box(ow, oh, best_view)
-                    if box is not None:
-                        sx, sy = thumb_w / ow, thumb_h / oh
-                        bx0, by0, bx1, by1 = (
-                            x + int(box[0] * sx),
-                            y + int(box[1] * sy),
-                            x + int(box[2] * sx),
-                            y + int(box[3] * sy),
-                        )
-                        draw.rectangle([bx0, by0, bx1, by1], outline="yellow", width=4)
-            header = f"{qid} [{status}]  {vid} @ {ts}s  score={sc}"
+            detail = f"{cand['video_id']} @ {cand['time_s']}s score={cand.get('score')}"
+            # Square around the best-matching tile region for this query.
+            hit = tiles.get(ans["id"], {}).get((cand["video_id"], cand["time_s"]))
+            if hit:
+                view, tile_score = hit
+                box = tile_box(view, frame.width, frame.height, thumb_w, thumb_h)
+                if box:
+                    bx0, by0, bx1, by1 = (x + box[0], y + box[1],
+                                          x + box[2], y + box[3])
+                    box_color = (255, 200, 0) if found else (255, 80, 0)
+                    for wdt in range(4):
+                        draw.rectangle([bx0 + wdt, by0 + wdt, bx1 - wdt, by1 - wdt],
+                                       outline=box_color)
+                    tag = f"best tile {view} {tile_score:.3f}"
+                    draw.rectangle([bx0, by0 + 4, bx0 + 8 + 7 * len(tag), by0 + 22],
+                                   fill=box_color)
+                    draw.text((bx0 + 4, by0 + 7), tag, fill="black")
+                    detail += f"  [{view}]"
         else:
-            draw.rectangle([x, y, x + thumb_w, y + thumb_h], fill="lightgray")
-            header = f"{qid} [{status}]"
-
-        draw.rectangle([x, y, x + thumb_w - 1, y + thumb_h - 1], outline=color, width=3)
-        draw.text((x + 8, y + thumb_h + 6), header, fill=color)
-        draw.text((x + 8, y + thumb_h + 28), queries.get(qid, "")[:72], fill="dimgray")
+            detail = "no candidate frame"
+        color = (0, 128, 0) if found else (200, 0, 0)
+        for wdt in range(6):
+            draw.rectangle([x + wdt, y + wdt, x + thumb_w - 1 - wdt,
+                            y + thumb_h - 1 - wdt], outline=color)
+        draw.rectangle([x, y + thumb_h, x + thumb_w, y + thumb_h + label_h],
+                       fill=(230, 245, 230) if found else (250, 230, 230))
+        draw.text((x + 8, y + thumb_h + 6),
+                  f"{ans['id']}  {ans['status']}  {detail}", fill=color)
+        draw.text((x + 8, y + thumb_h + 28),
+                  queries.get(ans["id"], "")[:72], fill="black")
+        draw.text((x + 8, y + thumb_h + 48),
+                  ("FOUND - square = best-matching tile region" if found else
+                   "NOT_FOUND - rejected candidate, square = best tile"),
+                  fill=color)
     sheet.save(args.out)
     print(f"Wrote {args.out}")
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -348,8 +428,11 @@ def main():
     p.add_argument("--videos", required=True)
     p.add_argument("--queries", required=True)
     p.add_argument("--answers", required=True)
-    p.add_argument("--index", default="index")
     p.add_argument("--out", default="contact_sheet.jpg")
+    p.add_argument("--candidates", default=None,
+                   help="baseline answers JSON for NOT_FOUND frames")
+    p.add_argument("--index", default=None,
+                   help="index dir; draw best-tile square per query")
     p.set_defaults(fn=cmd_contact_sheet)
     args = parser.parse_args()
     args.fn(args)

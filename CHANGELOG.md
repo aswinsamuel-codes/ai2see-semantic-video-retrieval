@@ -24,13 +24,18 @@
 - Added `test_retrieval.py` (3 tests). Index 3.26 MB, indexing
   308.3s CPU, warm query 93 ms/query.
 
-## Stage 3 — NOT_FOUND rejection (Q01–Q20)
-- Froze Stage 2 baseline on Q01–Q20: `answers_stage3_baseline.json` and
-  `contact_sheet_stage3_baseline.jpg` (260.9 ms for 20 queries).
-- Added `decide_match()` in `main.py` (`MIN_SCORE=0.235`, `MIN_MARGIN=0.011`
-  over best other-video score), returning `{"id", "status": "NOT_FOUND"}`.
-- Updated `cmd_contact_sheet()` to filter `status == "FOUND"` rows.
-- Calibrated on 6 queries (`Q01, Q02, Q05, Q08, Q18, Q20`) and evaluated
-  separately on the remaining 14: `1/4` absent rejected (`Q20`), `4/16`
-  genuine lost (`Q04, Q13, Q17, Q19`).
-- Added rejection unit test in `test_retrieval.py` (4 tests passed).
+## Stage 3 — Negative queries and research
+- Queries extended to Q01–Q20 (V1–V4). Baseline saved:
+  `answers_baseline_stage3.json`, `contact_sheet_baseline_stage3.jpg`
+  (all FOUND; absent Q14/Q16/Q18/Q20 false matches, Q15 wrong frame).
+- Rejection in `search`: colour/adjective-strip diff + counterfactual
+  swap margin; NOT_FOUND format `{"id","status":"NOT_FOUND"}`.
+  Thresholds calibrated on Q01–Q13 + 25 synthetic absent swaps,
+  evaluated on held-out Q14–Q20: 4/4 absent rejected, Q17 genuine
+  lost there; overall 13/16 genuine kept, 4/4 absent rejected.
+- Contact sheet now marks FOUND green / NOT_FOUND red with the
+  rejected candidate frame (`--candidates` baseline answers).
+- Tests: 4 passed (added rejection rule test).
+- Contact sheet: `--index` draws a square around the best-matching
+  tile region per query (yellow FOUND / orange NOT_FOUND candidate),
+  labelled with tile name + tile score. Tests: 5 passed.
