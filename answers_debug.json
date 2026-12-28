@@ -2,313 +2,1334 @@
   {
     "id": "Q01",
     "candidate_video_id": "V1",
-    "candidate_time_s": 47.0,
-    "score": 0.2963,
-    "event_score": 0.2963,
+    "candidate_time_s": 19.0,
+    "score": 0.3774,
+    "event_score": 0.2887,
     "temporal_rel": null,
+    "motion_cue": null,
+    "target_noun": "bench",
+    "target_phrase": "bench",
+    "target_colors": [],
+    "det_label": "bench",
+    "det_conf": 0.7994,
+    "det_box": [
+      570.6,
+      279.3,
+      872.3,
+      476.4
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2941,
+    "clip_crop_margin": 0.0313,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2887,
+      "det_bonus": 0.048,
+      "crop_clip_term": 0.0408,
+      "color_term": 0.0,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile01",
     "score_pct": 1.0,
-    "score_z": 1.321,
-    "color_diff": 0.0,
-    "cf_margin": -0.0036,
-    "decision": "FOUND"
+    "score_z": 1.289,
+    "color_diff": 0.0055,
+    "cf_margin": -0.0068,
+    "decision": "FOUND",
+    "reason": "grounded 'bench' conf=0.80 clip=+0.031"
   },
   {
     "id": "Q02",
     "candidate_video_id": "V2",
-    "candidate_time_s": 20.0,
-    "score": 0.3241,
-    "event_score": 0.3241,
+    "candidate_time_s": 15.0,
+    "score": 0.4121,
+    "event_score": 0.3136,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.701,
-    "color_diff": 0.0077,
-    "cf_margin": 0.0119,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "bus",
+    "target_phrase": "white bus",
+    "target_colors": [
+      "white"
+    ],
+    "det_label": "bus",
+    "det_conf": 0.8052,
+    "det_box": [
+      0.1,
+      540.5,
+      706.6,
+      1030.4
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2745,
+    "clip_crop_margin": 0.0818,
+    "color_score": 0.1223,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.3136,
+      "det_bonus": 0.0483,
+      "crop_clip_term": 0.0465,
+      "color_term": 0.0037,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
+    "score_pct": 0.9958,
+    "score_z": 2.537,
+    "color_diff": 0.0079,
+    "cf_margin": 0.018,
+    "decision": "FOUND",
+    "reason": "grounded 'bus' conf=0.81 clip=+0.082, white=12.2% (min 6%)"
   },
   {
     "id": "Q03",
     "candidate_video_id": "V2",
     "candidate_time_s": 34.0,
-    "score": 0.3075,
-    "event_score": 0.3075,
+    "score": 0.4514,
+    "event_score": 0.3084,
     "temporal_rel": null,
+    "motion_cue": null,
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.7897,
+    "det_box": [
+      896.2,
+      628.5,
+      964.6,
+      739.4
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2573,
+    "clip_crop_margin": 0.0222,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "bike",
+        "conf": 0.875,
+        "rel": null,
+        "box": [
+          868.7,
+          673.5,
+          990.1,
+          754.7
+        ]
+      },
+      {
+        "label": "car",
+        "conf": 0.838,
+        "rel": null,
+        "box": [
+          749.6,
+          821.5,
+          1199.5,
+          1063.0
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.3084,
+      "det_bonus": 0.0474,
+      "crop_clip_term": 0.0256,
+      "color_term": 0.0,
+      "cooccur_term": 0.07,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
     "score_pct": 1.0,
-    "score_z": 2.874,
-    "color_diff": 0.0,
-    "cf_margin": 0.0065,
-    "decision": "FOUND"
+    "score_z": 3.145,
+    "color_diff": -0.0009,
+    "cf_margin": 0.01,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.79 clip=+0.022"
   },
   {
     "id": "Q04",
     "candidate_video_id": "V1",
-    "candidate_time_s": 19.0,
-    "score": 0.2223,
-    "event_score": 0.2223,
+    "candidate_time_s": 22.0,
+    "score": 0.3347,
+    "event_score": 0.2187,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.164,
-    "color_diff": -0.0204,
-    "cf_margin": 0.0006,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.8459,
+    "det_box": [
+      911.8,
+      170.8,
+      1070.0,
+      392.3
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2706,
+    "clip_crop_margin": 0.0222,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "bench",
+        "conf": 0.441,
+        "rel": "on",
+        "box": [
+          815.3,
+          202.5,
+          1065.4,
+          348.0
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2187,
+      "det_bonus": 0.0508,
+      "crop_clip_term": 0.0303,
+      "color_term": 0.0,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile01",
+    "score_pct": 0.9917,
+    "score_z": 2.184,
+    "color_diff": -0.0353,
+    "cf_margin": 0.0018,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.85 clip=+0.022"
   },
   {
     "id": "Q05",
     "candidate_video_id": "V2",
-    "candidate_time_s": 55.0,
-    "score": 0.2551,
-    "event_score": 0.2444,
+    "candidate_time_s": 52.0,
+    "score": 0.3839,
+    "event_score": 0.2456,
     "temporal_rel": "after",
+    "motion_cue": "left",
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.8246,
+    "det_box": [
+      862.5,
+      669.9,
+      931.1,
+      799.2
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2839,
+    "clip_crop_margin": 0.0573,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2516,
+      "det_bonus": 0.0495,
+      "crop_clip_term": 0.0437,
+      "color_term": 0.0,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0391,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
     "score_pct": 1.0,
-    "score_z": 3.398,
-    "color_diff": -0.0029,
-    "cf_margin": 0.0,
-    "decision": "FOUND"
+    "score_z": 2.042,
+    "color_diff": -0.0062,
+    "cf_margin": -0.0087,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.82 clip=+0.057, temp=after, mot=left(+0.039)"
   },
   {
     "id": "Q06",
     "candidate_video_id": "V1",
-    "candidate_time_s": 39.0,
-    "score": 0.2516,
-    "event_score": 0.2516,
+    "candidate_time_s": 57.0,
+    "score": 0.3669,
+    "event_score": 0.2509,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.28,
-    "color_diff": 0.0108,
-    "cf_margin": -0.0064,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "backpack",
+    "target_phrase": "camouflage-pattern backpack",
+    "target_colors": [],
+    "det_label": "backpack",
+    "det_conf": 0.3312,
+    "det_box": [
+      1467.4,
+      307.1,
+      1537.2,
+      395.2
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.3216,
+    "clip_crop_margin": 0.0742,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "bench",
+        "conf": 0.72,
+        "rel": "on",
+        "box": [
+          1437.5,
+          285.1,
+          1689.7,
+          499.5
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2509,
+      "det_bonus": 0.0199,
+      "crop_clip_term": 0.0611,
+      "color_term": 0.0,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
+    "score_pct": 0.9958,
+    "score_z": 1.906,
+    "color_diff": 0.0113,
+    "cf_margin": -0.0146,
+    "decision": "FOUND",
+    "reason": "grounded 'backpack' conf=0.33 clip=+0.074"
   },
   {
     "id": "Q07",
     "candidate_video_id": "V2",
     "candidate_time_s": 55.0,
-    "score": 0.2764,
-    "event_score": 0.2764,
+    "score": 0.2984,
+    "event_score": 0.2872,
     "temporal_rel": null,
+    "motion_cue": null,
+    "target_noun": "fire hydrant",
+    "target_phrase": "red fire hydrant",
+    "target_colors": [
+      "red"
+    ],
+    "det_label": "fire hydrant",
+    "det_conf": 0.0271,
+    "det_box": [
+      125.7,
+      496.3,
+      148.5,
+      544.1
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2122,
+    "clip_crop_margin": -0.0252,
+    "color_score": 0.3854,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2872,
+      "det_bonus": 0.0016,
+      "crop_clip_term": -0.002,
+      "color_term": 0.0116,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile13",
     "score_pct": 1.0,
-    "score_z": 1.916,
-    "color_diff": -0.0111,
-    "cf_margin": -0.0232,
-    "decision": "NOT_FOUND"
+    "score_z": 1.921,
+    "color_diff": -0.0048,
+    "cf_margin": -0.0192,
+    "decision": "FOUND",
+    "reason": "grounded 'fire hydrant' conf=0.03 clip=-0.025, red=38.5% (min 4%)"
   },
   {
     "id": "Q08",
     "candidate_video_id": "V3",
-    "candidate_time_s": 15.0,
-    "score": 0.239,
-    "event_score": 0.239,
+    "candidate_time_s": 8.0,
+    "score": 0.3346,
+    "event_score": 0.2495,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.941,
-    "color_diff": 0.0029,
-    "cf_margin": -0.0135,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "drink dispenser",
+    "target_phrase": "silver drink dispenser",
+    "target_colors": [
+      "silver"
+    ],
+    "det_label": "drink dispenser",
+    "det_conf": 0.053,
+    "det_box": [
+      465.8,
+      543.5,
+      486.1,
+      584.6
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2835,
+    "clip_crop_margin": 0.0281,
+    "color_score": 0.356,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "table",
+        "conf": 0.273,
+        "rel": "on",
+        "box": [
+          416.9,
+          582.6,
+          542.2,
+          695.9
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2495,
+      "det_bonus": 0.0032,
+      "crop_clip_term": 0.0362,
+      "color_term": 0.0107,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile10",
+    "score_pct": 0.9875,
+    "score_z": 1.576,
+    "color_diff": -0.0038,
+    "cf_margin": -0.0104,
+    "decision": "FOUND",
+    "reason": "grounded 'drink dispenser' conf=0.05 clip=+0.028, silver=35.6% (min 10%)"
   },
   {
     "id": "Q09",
     "candidate_video_id": "V4",
-    "candidate_time_s": 8.0,
-    "score": 0.2698,
-    "event_score": 0.2698,
+    "candidate_time_s": 21.0,
+    "score": 0.3432,
+    "event_score": 0.2771,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.029,
-    "color_diff": 0.0068,
-    "cf_margin": -0.0184,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "snack packet",
+    "target_phrase": "orange snack packet",
+    "target_colors": [
+      "orange"
+    ],
+    "det_label": "snack packet",
+    "det_conf": 0.1087,
+    "det_box": [
+      997.0,
+      510.0,
+      1127.0,
+      708.0
+    ],
+    "det_from_roi": true,
+    "clip_crop_score": 0.2587,
+    "clip_crop_margin": 0.0083,
+    "color_score": 0.0654,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "folding table",
+        "conf": 0.493,
+        "rel": "on",
+        "box": [
+          928.0,
+          579.4,
+          1100.6,
+          804.2
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2771,
+      "det_bonus": 0.0065,
+      "crop_clip_term": 0.0226,
+      "color_term": 0.002,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9917,
+    "score_z": 1.925,
+    "color_diff": 0.0057,
+    "cf_margin": -0.016,
+    "decision": "FOUND",
+    "reason": "grounded 'snack packet' conf=0.11 clip=+0.008, orange=6.5% (min 6%), ROI"
   },
   {
     "id": "Q10",
     "candidate_video_id": "V3",
-    "candidate_time_s": 7.0,
-    "score": 0.3242,
-    "event_score": 0.3242,
+    "candidate_time_s": 11.0,
+    "score": 0.4619,
+    "event_score": 0.3233,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.696,
-    "color_diff": -0.0037,
-    "cf_margin": 0.0048,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "person",
+    "target_phrase": "red person",
+    "target_colors": [
+      "red"
+    ],
+    "det_label": "person",
+    "det_conf": 0.868,
+    "det_box": [
+      794.4,
+      368.8,
+      840.3,
+      493.3
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2714,
+    "clip_crop_margin": 0.0494,
+    "color_score": 0.4745,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "chair",
+        "conf": 0.579,
+        "rel": "left_of",
+        "box": [
+          860.4,
+          425.6,
+          916.9,
+          529.0
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.3233,
+      "det_bonus": 0.0521,
+      "crop_clip_term": 0.0373,
+      "color_term": 0.0142,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9917,
+    "score_z": 1.668,
+    "color_diff": -0.0035,
+    "cf_margin": -0.0015,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.87 clip=+0.049, red=47.4% (min 4%)"
   },
   {
     "id": "Q11",
     "candidate_video_id": "V1",
-    "candidate_time_s": 56.0,
-    "score": 0.2689,
-    "event_score": 0.2689,
+    "candidate_time_s": 26.0,
+    "score": 0.4318,
+    "event_score": 0.2701,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.545,
-    "color_diff": -0.0035,
-    "cf_margin": -0.0186,
-    "decision": "FOUND"
+    "motion_cue": "down",
+    "target_noun": "person",
+    "target_phrase": "black person",
+    "target_colors": [
+      "black"
+    ],
+    "det_label": "person",
+    "det_conf": 0.8741,
+    "det_box": [
+      1194.7,
+      114.4,
+      1279.4,
+      350.6
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2651,
+    "clip_crop_margin": 0.0295,
+    "color_score": 0.9754,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "backpack",
+        "conf": 0.604,
+        "rel": "on",
+        "box": [
+          1307.9,
+          338.8,
+          1423.2,
+          445.5
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2701,
+      "det_bonus": 0.0524,
+      "crop_clip_term": 0.0302,
+      "color_term": 0.0293,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0148,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9875,
+    "score_z": 1.221,
+    "color_diff": -0.005,
+    "cf_margin": -0.0173,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.87 clip=+0.029, black=97.5% (min 12%), mot=down(+0.015)"
   },
   {
     "id": "Q12",
     "candidate_video_id": "V3",
     "candidate_time_s": 53.0,
-    "score": 0.2693,
-    "event_score": 0.2693,
+    "score": 0.4531,
+    "event_score": 0.272,
     "temporal_rel": null,
+    "motion_cue": "interact",
+    "target_noun": "person",
+    "target_phrase": "light blue person",
+    "target_colors": [
+      "light blue"
+    ],
+    "det_label": "person",
+    "det_conf": 0.6762,
+    "det_box": [
+      450.6,
+      454.3,
+      504.3,
+      568.7
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2453,
+    "clip_crop_margin": 0.0286,
+    "color_score": 0.5281,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "drink",
+        "conf": 0.132,
+        "rel": null,
+        "box": [
+          511.0,
+          578.1,
+          524.7,
+          603.8
+        ]
+      },
+      {
+        "label": "table",
+        "conf": 0.235,
+        "rel": "on",
+        "box": [
+          415.6,
+          576.4,
+          542.4,
+          696.6
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.272,
+      "det_bonus": 0.0406,
+      "crop_clip_term": 0.023,
+      "color_term": 0.0158,
+      "cooccur_term": 0.07,
+      "motion_term": 0.0317,
+      "scene_ok": true
+    },
+    "best_tile": "tile10",
     "score_pct": 1.0,
-    "score_z": 2.161,
-    "color_diff": 0.0055,
-    "cf_margin": -0.0119,
-    "decision": "FOUND"
+    "score_z": 1.732,
+    "color_diff": 0.0044,
+    "cf_margin": -0.0167,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.68 clip=+0.029, light blue=52.8% (min 5%), mot=interact(+0.032)"
   },
   {
     "id": "Q13",
     "candidate_video_id": "V4",
-    "candidate_time_s": 51.0,
-    "score": 0.2842,
-    "event_score": 0.2842,
+    "candidate_time_s": 40.0,
+    "score": 0.4804,
+    "event_score": 0.3011,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.352,
-    "color_diff": 0.0109,
-    "cf_margin": -0.0017,
-    "decision": "FOUND"
+    "motion_cue": "up",
+    "target_noun": "person",
+    "target_phrase": "blue person",
+    "target_colors": [
+      "blue"
+    ],
+    "det_label": "person",
+    "det_conf": 0.8566,
+    "det_box": [
+      1127.1,
+      488.6,
+      1234.5,
+      848.4
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2587,
+    "clip_crop_margin": 0.027,
+    "color_score": 0.8898,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "chair",
+        "conf": 0.449,
+        "rel": null,
+        "box": [
+          830.3,
+          736.1,
+          1012.8,
+          953.2
+        ]
+      },
+      {
+        "label": "folding table",
+        "conf": 0.441,
+        "rel": "behind",
+        "box": [
+          932.1,
+          595.6,
+          1100.0,
+          804.7
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.3011,
+      "det_bonus": 0.0514,
+      "crop_clip_term": 0.0273,
+      "color_term": 0.0267,
+      "cooccur_term": 0.07,
+      "motion_term": 0.004,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9875,
+    "score_z": 1.437,
+    "color_diff": 0.0074,
+    "cf_margin": 0.0003,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.86 clip=+0.027, blue=89.0% (min 5%), mot=up(+0.004)"
   },
   {
     "id": "Q14",
-    "candidate_video_id": "V3",
-    "candidate_time_s": 43.0,
-    "score": 0.3047,
-    "event_score": 0.3047,
+    "candidate_video_id": "V2",
+    "candidate_time_s": 34.0,
+    "score": 0.3254,
+    "event_score": 0.2386,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.265,
-    "color_diff": -0.0076,
-    "cf_margin": -0.0065,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "bicycle",
+    "target_phrase": "bicycle",
+    "target_colors": [],
+    "det_label": "bicycle",
+    "det_conf": 0.8662,
+    "det_box": [
+      868.4,
+      673.6,
+      989.6,
+      754.6
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2852,
+    "clip_crop_margin": 0.0201,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2386,
+      "det_bonus": 0.052,
+      "crop_clip_term": 0.0348,
+      "color_term": 0.0,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0,
+      "scene_ok": false
+    },
+    "best_tile": "tile11",
+    "score_pct": 0.4958,
+    "score_z": -0.15,
+    "color_diff": -0.0805,
+    "cf_margin": -0.015,
+    "decision": "NOT_FOUND",
+    "reason": "best detected 'bicycle' failed Stage A scene gate (base=0.239 < max=0.315-0.035)"
   },
   {
     "id": "Q15",
-    "candidate_video_id": "V4",
-    "candidate_time_s": 27.0,
-    "score": 0.2518,
-    "event_score": 0.2518,
+    "candidate_video_id": "V1",
+    "candidate_time_s": 28.0,
+    "score": 0.2812,
+    "event_score": 0.2426,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.543,
-    "color_diff": 0.0367,
-    "cf_margin": -0.0113,
-    "decision": "FOUND"
+    "motion_cue": null,
+    "target_noun": "freestanding sign",
+    "target_phrase": "freestanding sign",
+    "target_colors": [],
+    "det_label": "freestanding sign",
+    "det_conf": 0.0469,
+    "det_box": [
+      16.4,
+      529.2,
+      88.0,
+      623.5
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2895,
+    "clip_crop_margin": 0.0176,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2426,
+      "det_bonus": 0.0028,
+      "crop_clip_term": 0.0357,
+      "color_term": 0.0,
+      "cooccur_term": 0.0,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile03",
+    "score_pct": 0.9708,
+    "score_z": 1.227,
+    "color_diff": 0.031,
+    "cf_margin": -0.02,
+    "decision": "FOUND",
+    "reason": "grounded 'freestanding sign' conf=0.05 clip=+0.018"
   },
   {
     "id": "Q16",
     "candidate_video_id": "V2",
-    "candidate_time_s": 33.0,
-    "score": 0.281,
-    "event_score": 0.281,
+    "candidate_time_s": 57.0,
+    "score": 0.3154,
+    "event_score": 0.2788,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.941,
-    "color_diff": -0.0178,
-    "cf_margin": -0.0102,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "school bus",
+    "target_phrase": "yellow school bus",
+    "target_colors": [
+      "yellow"
+    ],
+    "det_label": "bus",
+    "det_conf": 0.8507,
+    "det_box": [
+      1751.0,
+      189.6,
+      1919.9,
+      307.6
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2639,
+    "clip_crop_margin": 0.0331,
+    "color_score": 0.0,
+    "color_matched": false,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "car",
+        "conf": 0.775,
+        "rel": null,
+        "box": [
+          1660.7,
+          437.5,
+          1860.6,
+          551.9
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2788,
+      "det_bonus": 0.051,
+      "crop_clip_term": 0.0306,
+      "color_term": -0.08,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile02",
+    "score_pct": 0.9875,
+    "score_z": 1.837,
+    "color_diff": -0.0231,
+    "cf_margin": -0.0142,
+    "decision": "NOT_FOUND",
+    "reason": "detected 'bus' (0.85) color mismatch: yellow=0.0% (min 6%)"
   },
   {
     "id": "Q17",
     "candidate_video_id": "V1",
     "candidate_time_s": 39.0,
-    "score": 0.2321,
-    "event_score": 0.2321,
+    "score": 0.3864,
+    "event_score": 0.2329,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.74,
-    "color_diff": -0.0129,
-    "cf_margin": -0.0203,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "handbag",
+    "target_phrase": "white handbag",
+    "target_colors": [
+      "white"
+    ],
+    "det_label": "handbag",
+    "det_conf": 0.5421,
+    "det_box": [
+      1276.4,
+      475.2,
+      1371.9,
+      579.3
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.3041,
+    "clip_crop_margin": 0.048,
+    "color_score": 0.0855,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "bench",
+        "conf": 0.886,
+        "rel": "on",
+        "box": [
+          1408.2,
+          285.1,
+          1688.8,
+          499.5
+        ]
+      },
+      {
+        "label": "person",
+        "conf": 0.882,
+        "rel": "beside",
+        "box": [
+          1194.8,
+          112.9,
+          1280.9,
+          349.8
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2329,
+      "det_bonus": 0.0325,
+      "crop_clip_term": 0.0484,
+      "color_term": 0.0026,
+      "cooccur_term": 0.07,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9875,
+    "score_z": 1.548,
+    "color_diff": 0.0042,
+    "cf_margin": -0.0214,
+    "decision": "FOUND",
+    "reason": "grounded 'handbag' conf=0.54 clip=+0.048, white=8.5% (min 6%)"
   },
   {
     "id": "Q18",
     "candidate_video_id": "V4",
     "candidate_time_s": 31.0,
-    "score": 0.2604,
-    "event_score": 0.2604,
+    "score": 0.2496,
+    "event_score": 0.2656,
     "temporal_rel": null,
+    "motion_cue": null,
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.9054,
+    "det_box": [
+      1176.5,
+      477.5,
+      1274.2,
+      825.1
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2543,
+    "clip_crop_margin": 0.0427,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": false,
+    "cooccur_missing": [
+      "locker-lined",
+      "yellow motorcycle helmet"
+    ],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2656,
+      "det_bonus": 0.0543,
+      "crop_clip_term": 0.0297,
+      "color_term": 0.0,
+      "cooccur_term": -0.1,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile13",
     "score_pct": 1.0,
-    "score_z": 1.799,
-    "color_diff": -0.0378,
-    "cf_margin": -0.0141,
-    "decision": "NOT_FOUND"
+    "score_z": 1.74,
+    "color_diff": -0.0285,
+    "cf_margin": -0.0222,
+    "decision": "NOT_FOUND",
+    "reason": "missing required co-object(s): locker-lined, yellow motorcycle helmet"
   },
   {
     "id": "Q19",
     "candidate_video_id": "V4",
     "candidate_time_s": 51.0,
-    "score": 0.2521,
-    "event_score": 0.2521,
+    "score": 0.4465,
+    "event_score": 0.2588,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 1.421,
-    "color_diff": 0.0068,
-    "cf_margin": -0.0106,
-    "decision": "FOUND"
+    "motion_cue": "interact",
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.8739,
+    "det_box": [
+      1184.2,
+      428.2,
+      1259.8,
+      694.0
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2528,
+    "clip_crop_margin": 0.04,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "folding table",
+        "conf": 0.541,
+        "rel": null,
+        "box": [
+          935.5,
+          572.1,
+          1099.2,
+          804.4
+        ]
+      },
+      {
+        "label": "sunglasses",
+        "conf": 0.044,
+        "rel": "wearing",
+        "box": [
+          1191.7,
+          429.1,
+          1219.7,
+          457.3
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2588,
+      "det_bonus": 0.0524,
+      "crop_clip_term": 0.0285,
+      "color_term": 0.0,
+      "cooccur_term": 0.07,
+      "motion_term": 0.0368,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
+    "score_pct": 0.9958,
+    "score_z": 1.369,
+    "color_diff": 0.0062,
+    "cf_margin": -0.0039,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.87 clip=+0.040, mot=interact(+0.037)"
   },
   {
     "id": "Q20",
     "candidate_video_id": "V1",
-    "candidate_time_s": 20.0,
-    "score": 0.2324,
-    "event_score": 0.2324,
+    "candidate_time_s": 11.0,
+    "score": 0.0948,
+    "event_score": 0.2361,
     "temporal_rel": null,
-    "score_pct": 1.0,
-    "score_z": 2.201,
-    "color_diff": -0.0144,
-    "cf_margin": -0.0149,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "bicycle",
+    "target_phrase": "red bicycle",
+    "target_colors": [
+      "red"
+    ],
+    "det_label": "bike",
+    "det_conf": 0.0173,
+    "det_box": [
+      0.0,
+      934.9,
+      169.0,
+      1080.0
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.1946,
+    "clip_crop_margin": -0.0415,
+    "color_score": 0.0066,
+    "color_matched": false,
+    "cooccur_ok": false,
+    "cooccur_missing": [
+      "pink bench"
+    ],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2361,
+      "det_bonus": 0.001,
+      "crop_clip_term": -0.0123,
+      "color_term": -0.08,
+      "cooccur_term": -0.05,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile01",
+    "score_pct": 0.9875,
+    "score_z": 2.25,
+    "color_diff": -0.0071,
+    "cf_margin": -0.0131,
+    "decision": "NOT_FOUND",
+    "reason": "detected 'bike' (0.02) color mismatch: red=0.7% (min 4%)"
   },
   {
     "id": "Q21",
     "candidate_video_id": "V2",
-    "candidate_time_s": 52.0,
-    "score": 0.2719,
-    "event_score": 0.2719,
+    "candidate_time_s": 49.0,
+    "score": 0.4053,
+    "event_score": 0.2783,
     "temporal_rel": null,
+    "motion_cue": null,
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.8512,
+    "det_box": [
+      1125.5,
+      650.4,
+      1185.5,
+      779.5
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2797,
+    "clip_crop_margin": 0.0519,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "suv",
+        "conf": 0.621,
+        "rel": "left_of",
+        "box": [
+          1375.3,
+          624.8,
+          1728.4,
+          781.1
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2783,
+      "det_bonus": 0.0511,
+      "crop_clip_term": 0.0409,
+      "color_term": 0.0,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
     "score_pct": 1.0,
-    "score_z": 2.492,
-    "color_diff": -0.0025,
-    "cf_margin": -0.0043,
-    "decision": "FOUND"
+    "score_z": 2.423,
+    "color_diff": 0.0048,
+    "cf_margin": -0.0002,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.85 clip=+0.052"
   },
   {
     "id": "Q22",
     "candidate_video_id": "V2",
-    "candidate_time_s": 17.0,
-    "score": 0.2799,
-    "event_score": 0.2645,
+    "candidate_time_s": 15.0,
+    "score": 0.3137,
+    "event_score": 0.263,
     "temporal_rel": "before",
-    "score_pct": 1.0,
-    "score_z": 2.255,
-    "color_diff": -0.0092,
-    "cf_margin": 0.0,
-    "decision": "NOT_FOUND"
+    "motion_cue": null,
+    "target_noun": "bus",
+    "target_phrase": "bus",
+    "target_colors": [],
+    "det_label": "bus",
+    "det_conf": 0.8052,
+    "det_box": [
+      0.1,
+      540.5,
+      706.6,
+      1030.4
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2614,
+    "clip_crop_margin": 0.0687,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": false,
+    "cooccur_missing": [
+      "orange lift"
+    ],
+    "secondary_boxes": [],
+    "rerank_terms": {
+      "base_s": 0.2767,
+      "det_bonus": 0.0483,
+      "crop_clip_term": 0.0387,
+      "color_term": 0.0,
+      "cooccur_term": -0.05,
+      "motion_term": 0.0,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
+    "score_pct": 0.9958,
+    "score_z": 1.713,
+    "color_diff": -0.0083,
+    "cf_margin": 0.0009,
+    "decision": "FOUND",
+    "reason": "grounded 'bus' conf=0.81 clip=+0.069, temp=before"
   },
   {
     "id": "Q23",
-    "candidate_video_id": "V4",
-    "candidate_time_s": 8.0,
-    "score": 0.2339,
-    "event_score": 0.232,
+    "candidate_video_id": "V3",
+    "candidate_time_s": 59.0,
+    "score": 0.3671,
+    "event_score": 0.2016,
     "temporal_rel": "after",
-    "score_pct": 1.0,
-    "score_z": 1.491,
-    "color_diff": 0.0,
-    "cf_margin": 0.0,
-    "decision": "FOUND"
+    "motion_cue": "up",
+    "target_noun": "person",
+    "target_phrase": "person",
+    "target_colors": [],
+    "det_label": "person",
+    "det_conf": 0.806,
+    "det_box": [
+      491.8,
+      440.2,
+      531.1,
+      587.7
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2761,
+    "clip_crop_margin": 0.0371,
+    "color_score": 1.0,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "backpack",
+        "conf": 0.114,
+        "rel": "wearing",
+        "box": [
+          493.1,
+          466.3,
+          521.9,
+          502.8
+        ]
+      },
+      {
+        "label": "folding table",
+        "conf": 0.269,
+        "rel": null,
+        "box": [
+          415.2,
+          579.1,
+          542.6,
+          696.8
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.2082,
+      "det_bonus": 0.0484,
+      "crop_clip_term": 0.0359,
+      "color_term": 0.0,
+      "cooccur_term": 0.07,
+      "motion_term": 0.0046,
+      "scene_ok": true
+    },
+    "best_tile": "tile11",
+    "score_pct": 0.9875,
+    "score_z": 1.407,
+    "color_diff": -0.0508,
+    "cf_margin": 0.0083,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.81 clip=+0.037, temp=after, mot=up(+0.005)"
   },
   {
     "id": "Q24",
     "candidate_video_id": "V3",
     "candidate_time_s": 51.0,
-    "score": 0.3221,
-    "event_score": 0.3205,
+    "score": 0.491,
+    "event_score": 0.3154,
     "temporal_rel": "after",
+    "motion_cue": "left",
+    "target_noun": "person",
+    "target_phrase": "black person",
+    "target_colors": [
+      "black"
+    ],
+    "det_label": "person",
+    "det_conf": 0.865,
+    "det_box": [
+      1071.7,
+      450.2,
+      1144.5,
+      650.6
+    ],
+    "det_from_roi": false,
+    "clip_crop_score": 0.2715,
+    "clip_crop_margin": 0.0473,
+    "color_score": 0.9478,
+    "color_matched": true,
+    "cooccur_ok": true,
+    "cooccur_missing": [],
+    "secondary_boxes": [
+      {
+        "label": "drink",
+        "conf": 0.142,
+        "rel": null,
+        "box": [
+          482.1,
+          563.8,
+          509.9,
+          609.4
+        ]
+      }
+    ],
+    "rerank_terms": {
+      "base_s": 0.3171,
+      "det_bonus": 0.0519,
+      "crop_clip_term": 0.0369,
+      "color_term": 0.0284,
+      "cooccur_term": 0.035,
+      "motion_term": 0.0217,
+      "scene_ok": true
+    },
+    "best_tile": "tile12",
     "score_pct": 1.0,
-    "score_z": 1.667,
-    "color_diff": -0.0023,
-    "cf_margin": 0.0,
-    "decision": "FOUND"
+    "score_z": 1.569,
+    "color_diff": -0.0162,
+    "cf_margin": -0.0008,
+    "decision": "FOUND",
+    "reason": "grounded 'person' conf=0.86 clip=+0.047, black=94.8% (min 12%), temp=after, mot=left(+0.022)"
   }
 ]

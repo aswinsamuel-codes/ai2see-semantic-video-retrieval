@@ -1,0 +1,32 @@
+{
+  "device": "cpu",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_cores": 12,
+  "total_ram_gb": 7.34,
+  "peak_ram_mb": 1145.9,
+  "model_id": "openai/clip-vit-base-patch32",
+  "detector": "yolov8s-worldv2 (imgsz=1280)",
+  "frames_processed": 240,
+  "views_processed": 2160,
+  "views_per_frame": 9,
+  "embedding_dtype": "float16",
+  "indexing_time_s": 149.35,
+  "index_size_kib": 2236.9,
+  "crop_cache_kib": 921.5,
+  "num_queries": 24,
+  "cold_load_ms": 3489.8,
+  "cold_start_total_ms": 124035.1,
+  "cold_unseen": {
+    "median_ms_per_query": 4483.5,
+    "p95_ms_per_query": 9427.0,
+    "full_list_ms": 120545.4,
+    "caching": "none (empty probe, frame, detector, YOLO-World vocab text-feature, and CLIP crop-embedding caches)"
+  },
+  "warm_repeated_3_passes": {
+    "runs": 72,
+    "median_ms_per_query": 13.9,
+    "p95_ms_per_query": 199.2,
+    "full_list_avg_ms": 1773.1,
+    "caching": "component-level only (no query->answer cache): models loaded once; probe text embeddings, YOLO-World vocabulary text features (in-memory), decoded BGR frames, per-frame YOLO-World detections, and normalized float32 CLIP crop embeddings (in-memory + index/crop_cache.npz, kept float32 for bit-exact parity) cached across repeated passes"
+  }
+}

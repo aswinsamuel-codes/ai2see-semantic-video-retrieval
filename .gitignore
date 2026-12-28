@@ -1,6 +1,7 @@
 .venv/
 .cache/
 __pycache__/
+.pytest_cache/
 videos/
 *.mp4
 *.avi
@@ -8,3 +9,5 @@ videos/
 *.mkv
 index/
 index_baseline/
+weights/
+*.pt

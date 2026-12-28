@@ -15,6 +15,33 @@ pip install -r requirements.txt
 Model weights (`openai/clip-vit-base-patch32`, ~600 MB) download from
 Hugging Face on first run and are cached locally.
 
+## Repository layout
+
+```text
+main.py                    # CLI entry point (index / search / contact-sheet)
+retrieval/                 # Stage 4 two-stage grounding helpers
+  query_parser.py          #   Generic temporal + noun/color claim parser
+  color_verify.py          #   HSV/CIELAB crop-level color verification
+  verifier.py              #   YOLO-World v2 open-vocabulary verifier
+  grounding_sheet.py       #   Grounded contact sheet + zoom inset renderer
+benchmark.py               # Cold (unseen) vs warm (3-pass) benchmark runner
+benchmark.json             # Latest recorded CPU/RAM & latency measurements
+queries.json               # Public evaluation queries (Q01-Q24)
+answers.json               # Final schema-compliant answers
+answers_debug.json         # Per-query audit trail (boxes, color, reason)
+contact_sheet.jpg          # Final Stage 4 grounded contact sheet (Q01-Q24)
+docs/REPORT_STAGE4.md      # Concise Stage 4 report & failure analyses
+tests/test_retrieval.py    # Unit & snapshot regression tests (15 tests)
+artifacts/baselines/       # Frozen baseline answer JSONs from earlier stages
+artifacts/visual/          # Historical stage contact sheets & comparisons
+AGENT_LOG.md               # Instruction / check / decision log
+CHANGELOG.md               # Stage-by-stage change history
+```
+
+- **Note on Stage 4 benchmark (`benchmark.json`):** `240` frames / `2160` views (`9v`, `float16`, `2236.9 KiB`, `149.35 s` CPU build), `1145.9 MB` peak RAM, cold unseen `4483.5 ms/q` median (`9427.0 ms` p95, `120545.4 ms` list), warm 3-pass component-cached `13.9 ms/q` median (`199.2 ms` p95, `1773.1 ms` avg list). Strict 5-axis visual audit: **`18 / 24 EXACT`** (`0 FALSE_POS`, `0 FALSE_NEG`, `4/4` absent rejected). See [docs/REPORT_STAGE4.md](docs/REPORT_STAGE4.md).
+
+![Final grounded contact sheet](contact_sheet.jpg)
+
 ## Usage
 
 Put videos in a folder, named by video ID (e.g. `videos/V1.mp4`).
@@ -111,7 +138,7 @@ repository; `contact_sheet.jpg` shows single retrieved frames only.
 ## Stage 2 — Small objects and interactions (Q06–Q13, videos V1–V4)
 
 Frozen Stage 1 baseline was run first on all 13 queries
-(`answers_baseline.json`, `contact_sheet_baseline.jpg`): 240 frames,
+(`artifacts/baselines/answers_baseline.json`, `artifacts/visual/contact_sheet_baseline.jpg`): 240 frames,
 indexing 173.4s CPU, index 461 KiB, warm query 79 ms/query.
 
 Baseline misses inspected: **Q08** (silver drink dispensers near gym
@@ -136,7 +163,7 @@ inflates scores and regressed large-object queries; an earlier
 aspect-distorting 2x2 tiling regressed Q01/Q05 and was replaced by
 square tiles. Same CLI interface as Stage 1.
 
-### Before / after (same ranked evidence, `comparison_stage2.jpg`)
+### Before / after (same ranked evidence, `artifacts/visual/comparison_stage2.jpg`)
 | Query | Baseline | Tiled | Verdict |
 |-------|----------|-------|---------|
 | Q06 camouflage backpack on black bench | V2@19s 0.218 | V2@39s 0.252 | Yes, bag on bench |
@@ -157,14 +184,14 @@ pre-resized to 224px), index 3.26 MB vs 0.46 MB (~7x), warm query
 93 vs 79 ms/query. On a normal laptop both are far faster
 (Stage 1 indexed in 31.9s locally).
 
-Tests: `python test_retrieval.py` — query cleaning (Stage 1 Q05
+Tests: `python -m pytest` (or `python tests/test_retrieval.py`) — query cleaning (Stage 1 Q05
 failure), tile coverage, and tile-rescue aggregation (Stage 2 Q08
 failure mode). 3 tests passed.
 
 ## Stage 3 — Negative queries and rejection (Q14–Q20, total 20)
 
 Baseline (Stage 2 system, no rejection) saved first:
-`answers_baseline_stage3.json` + `contact_sheet_baseline_stage3.jpg`.
+`artifacts/baselines/answers_baseline_stage3.json` + `contact_sheet_baseline_stage3.jpg`.
 It returned FOUND for all 20. Visual inspection of the new frames:
 genuine Q15 (freestanding sign — but baseline frame V4@27s is the
 wrong video; the sign is in V1 waiting room), Q17 (tan handbag on
@@ -199,7 +226,7 @@ absent queries made by swapping a colour/object in Q01–Q13
 genuine kept (Q04, Q07 lost), 9/25 synthetic absent rejected.
 Q14–Q20 were then evaluated untouched by the tuning.
 
-### Results on all 20 (`answers.json`, `contact_sheet_stage3.jpg`)
+### Results on all 20 (`answers.json`, `artifacts/visual/contact_sheet_stage3.jpg`)
 Contact sheet marks FOUND with a green border/label and NOT_FOUND
 with a red border/label, showing the rejected candidate frame.
 
@@ -238,9 +265,22 @@ hydrant, Q17 handbag) are the false rejections.
   probes to 4 diverse swaps per query cut warm median latency from
   `160.7 ms/query` (`p95=374.3 ms`) to `51.4 ms/query` (`p95=63.5 ms`)
   across 3 warm passes (72 query runs) on CPU (`3.13×` median speedup).
-- See `REPORT_STAGE4.md` for full cold/warm benchmarks, two failure
-  analyses (`Q23`, `Q22`), and `contact_sheet_stage4.jpg`.
-- Tests: `python test_retrieval.py` — 7 tests passed.
+- See `docs/REPORT_STAGE4.md` for full cold/warm benchmarks, two failure
+  analyses (`Q23`, `Q22`), and `artifacts/visual/contact_sheet_stage4.jpg`.
+- Tests: `python -m pytest` (or `python tests/test_retrieval.py`) — 7 tests passed.
+
+### Stage 4 Grounded Upgrade (`retrieval/`, `contact_sheet.jpg`)
+- **Stage A:** `openai/clip-vit-base-patch32` with `4x2+full` overlapping
+  square tiles (9 views/frame, `scale=0.55`), blank-wall texture weighting,
+  and `float16` embeddings (`2236.9 KiB`, `149.35 s` CPU for 4 videos).
+- **Stage B:** `yolov8s-worldv2` (`imgsz=1280`, `730.8 MB` peak RAM) prompted
+  with generically parsed target noun phrases + HSV/CIELAB crop color
+  verification (`retrieval/query_parser.py`, `color_verify.py`, `verifier.py`).
+- **Benchmarks (`benchmark.py` -> `benchmark.json`):** Cold unseen median
+  `2530.1 ms/query` (`p95=8783.2 ms`, no cache); warm repeated (3 passes,
+  72 runs, probe/frame/detector cached) median `7.2 ms/query` (`p95=5530.1 ms`).
+- **Visual output:** `contact_sheet.jpg` (also saved at `artifacts/visual/contact_sheet_stage4_grounded.jpg`).
+- **Tests:** `python -m pytest` (or `python tests/test_retrieval.py`) — 10 tests passed.
 
 Contact-sheet squares: with `--index index`, each frame also gets a
 square drawn around the best-matching tile region for that query
