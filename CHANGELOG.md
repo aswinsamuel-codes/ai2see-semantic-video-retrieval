@@ -39,3 +39,10 @@
 - Contact sheet: `--index` draws a square around the best-matching
   tile region per query (yellow FOUND / orange NOT_FOUND candidate),
   labelled with tile name + tile score. Tests: 5 passed.
+- Phase 0/1/3 hardening: verified `answers.json` byte-for-byte match
+  against `main.py search` and added `test_search_matches_committed_answers()`
+  (6 tests passed); added `answers_debug.json` audit trail; evaluated
+  balanced 5-fold CV logistic regression on 13 genuine + 66 synthetic
+  absent swaps (`Precision=0.190, Recall=0.615, F1=0.291`); batched and
+  deduplicated probe embeddings + vectorised `aggregate_scores_batch`
+  (`5455.6 ms` → `4013.1 ms` for 20 queries, `272.8` → `200.7 ms/query`).

@@ -210,8 +210,20 @@ with a red border/label, showing the rejected candidate frame.
 | Held-out Q14–Q20 | 3 genuine + 4 false | Q15/Q19 kept, Q17 lost, 4/4 absent rejected |
 
 Cost: counterfactual text embeddings raise warm query latency to
-~0.98 s/query on this shared CPU VM (from ~0.07 s/query); index
-unchanged. Known limits: Q15 is kept but its frame is wrong
+`5455.6 ms` for 20 queries (`272.8 ms/query`) unbatched on CPU; batching
+and deduplicating all probe strings + vectorising `aggregate_scores_batch`
+and scoring counterfactuals only on the 7 views of the chosen frame cut
+this to `4013.1 ms` (`200.7 ms/query`) with identical `answers.json`.
+Per-query rejection features (`score`, `score_pct`, `score_z`,
+`color_diff`, `cf_margin`, `decision`) are audited in `answers_debug.json`.
+We also evaluated a balanced 5-fold CV logistic regression over
+`[color_diff, cf_margin, raw_score, score_z]` on `Q01–Q13` + 66
+systematic colour/object/location swaps (`Precision=0.190, Recall=0.615,
+F1=0.291`); letting `raw_score` enter linearly allowed scene-heavy
+near-misses like `Q14` (`0.3047`) to pass, so the non-compensatory
+`color_diff` + `cf_margin` gate was kept.
+
+Known limits: Q15 is kept but its frame is wrong
 (retrieval miss, not a rejection failure); small-object genuine
 queries whose colour words hurt CLIP (Q04 pink bench, Q07 red
 hydrant, Q17 handbag) are the false rejections.

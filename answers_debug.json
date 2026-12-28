@@ -1,0 +1,222 @@
+[
+  {
+    "id": "Q01",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 47.0,
+    "score": 0.2963,
+    "score_pct": 1.0,
+    "score_z": 1.321,
+    "color_diff": 0.0,
+    "cf_margin": -0.012,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q02",
+    "candidate_video_id": "V2",
+    "candidate_time_s": 20.0,
+    "score": 0.3241,
+    "score_pct": 1.0,
+    "score_z": 2.701,
+    "color_diff": 0.0077,
+    "cf_margin": 0.002,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q03",
+    "candidate_video_id": "V2",
+    "candidate_time_s": 34.0,
+    "score": 0.3075,
+    "score_pct": 1.0,
+    "score_z": 2.874,
+    "color_diff": 0.0,
+    "cf_margin": 0.0038,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q04",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 19.0,
+    "score": 0.2223,
+    "score_pct": 1.0,
+    "score_z": 2.164,
+    "color_diff": -0.0204,
+    "cf_margin": -0.0173,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q05",
+    "candidate_video_id": "V2",
+    "candidate_time_s": 56.0,
+    "score": 0.2473,
+    "score_pct": 1.0,
+    "score_z": 3.373,
+    "color_diff": 0.0,
+    "cf_margin": -0.0091,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q06",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 39.0,
+    "score": 0.2516,
+    "score_pct": 1.0,
+    "score_z": 2.28,
+    "color_diff": 0.0108,
+    "cf_margin": -0.0064,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q07",
+    "candidate_video_id": "V2",
+    "candidate_time_s": 55.0,
+    "score": 0.2764,
+    "score_pct": 1.0,
+    "score_z": 1.916,
+    "color_diff": -0.0111,
+    "cf_margin": -0.0258,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q08",
+    "candidate_video_id": "V3",
+    "candidate_time_s": 15.0,
+    "score": 0.239,
+    "score_pct": 1.0,
+    "score_z": 1.941,
+    "color_diff": 0.0029,
+    "cf_margin": -0.0135,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q09",
+    "candidate_video_id": "V4",
+    "candidate_time_s": 8.0,
+    "score": 0.2698,
+    "score_pct": 1.0,
+    "score_z": 2.029,
+    "color_diff": 0.0068,
+    "cf_margin": -0.0346,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q10",
+    "candidate_video_id": "V3",
+    "candidate_time_s": 7.0,
+    "score": 0.3242,
+    "score_pct": 1.0,
+    "score_z": 1.696,
+    "color_diff": -0.0037,
+    "cf_margin": -0.0031,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q11",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 56.0,
+    "score": 0.2689,
+    "score_pct": 1.0,
+    "score_z": 1.545,
+    "color_diff": -0.0035,
+    "cf_margin": -0.0251,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q12",
+    "candidate_video_id": "V3",
+    "candidate_time_s": 53.0,
+    "score": 0.2693,
+    "score_pct": 1.0,
+    "score_z": 2.161,
+    "color_diff": 0.0055,
+    "cf_margin": -0.0188,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q13",
+    "candidate_video_id": "V4",
+    "candidate_time_s": 51.0,
+    "score": 0.2842,
+    "score_pct": 1.0,
+    "score_z": 1.352,
+    "color_diff": 0.0109,
+    "cf_margin": -0.0113,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q14",
+    "candidate_video_id": "V3",
+    "candidate_time_s": 43.0,
+    "score": 0.3047,
+    "score_pct": 1.0,
+    "score_z": 2.265,
+    "color_diff": -0.0076,
+    "cf_margin": -0.0065,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q15",
+    "candidate_video_id": "V4",
+    "candidate_time_s": 27.0,
+    "score": 0.2518,
+    "score_pct": 1.0,
+    "score_z": 1.543,
+    "color_diff": 0.0367,
+    "cf_margin": -0.0113,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q16",
+    "candidate_video_id": "V2",
+    "candidate_time_s": 33.0,
+    "score": 0.281,
+    "score_pct": 1.0,
+    "score_z": 1.941,
+    "color_diff": -0.0178,
+    "cf_margin": -0.0109,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q17",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 39.0,
+    "score": 0.2321,
+    "score_pct": 1.0,
+    "score_z": 1.74,
+    "color_diff": -0.0129,
+    "cf_margin": -0.0204,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q18",
+    "candidate_video_id": "V4",
+    "candidate_time_s": 31.0,
+    "score": 0.2604,
+    "score_pct": 1.0,
+    "score_z": 1.799,
+    "color_diff": -0.0378,
+    "cf_margin": -0.0204,
+    "decision": "NOT_FOUND"
+  },
+  {
+    "id": "Q19",
+    "candidate_video_id": "V4",
+    "candidate_time_s": 51.0,
+    "score": 0.2521,
+    "score_pct": 1.0,
+    "score_z": 1.421,
+    "color_diff": 0.0068,
+    "cf_margin": -0.0127,
+    "decision": "FOUND"
+  },
+  {
+    "id": "Q20",
+    "candidate_video_id": "V1",
+    "candidate_time_s": 20.0,
+    "score": 0.2324,
+    "score_pct": 1.0,
+    "score_z": 2.201,
+    "color_diff": -0.0144,
+    "cf_margin": -0.0248,
+    "decision": "NOT_FOUND"
+  }
+]

@@ -2,10 +2,11 @@
 
 Run: python -m pytest test_retrieval.py   (or plain: python test_retrieval.py)
 """
+from pathlib import Path
 from PIL import Image
 
-from main import (aggregate_scores, clean_query, counterfactuals, is_rejected,
-                  tile_box, tile_views)
+from main import (aggregate_scores, clean_query, cmd_search, counterfactuals,
+                  is_rejected, tile_box, tile_views)
 
 
 def test_clean_query_strips_temporal_clause():
@@ -59,10 +60,26 @@ def test_tile_box_is_square_region():
     assert tile_box("full", 1920, 1080, 480, 270) is None
 
 
+def test_search_matches_committed_answers():
+    # Phase 0 regression check: when index/ exists locally, re-running search
+    # must match committed answers.json without silent drift.
+    import json, tempfile
+    from types import SimpleNamespace
+    if not Path("index/index.json").exists():
+        return
+    expected = json.loads(Path("answers.json").read_text())
+    with tempfile.TemporaryDirectory() as tmp:
+        out_path = Path(tmp) / "answers.json"
+        cmd_search(SimpleNamespace(index="index", queries="queries.json", out=str(out_path)))
+        actual = json.loads(out_path.read_text())
+        assert actual == expected
+
+
 if __name__ == "__main__":
     test_clean_query_strips_temporal_clause()
     test_tile_views_cover_frame()
     test_aggregate_lets_tile_rescue_small_object()
     test_rejection_rule()
     test_tile_box_is_square_region()
-    print("5 tests passed")
+    test_search_matches_committed_answers()
+    print("6 tests passed")

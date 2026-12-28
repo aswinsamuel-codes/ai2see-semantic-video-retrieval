@@ -239,6 +239,24 @@ def is_rejected(color_diff, cf_margin):
     return color_diff < REJECT_COLOR_DIFF and cf_margin < REJECT_CF_MARGIN
 
 
+def aggregate_scores_batch(sims_mat, frames):
+    """Vectorized version of aggregate_scores for (Q, N_views) -> (keys, (Q, N_frames))."""
+    keys = sorted({(fr["video_id"], fr["time_s"]) for fr in frames})
+    key_to_i = {k: i for i, k in enumerate(keys)}
+    full_idx = np.zeros(len(keys), dtype=np.int32)
+    tile_groups = [[] for _ in range(len(keys))]
+    for fi, fr in enumerate(frames):
+        ki = key_to_i[(fr["video_id"], fr["time_s"])]
+        if fr.get("view", "full") == "full":
+            full_idx[ki] = fi
+        else:
+            tile_groups[ki].append(fi)
+    tile_mat = np.array(tile_groups, dtype=np.int32)
+    full_s = sims_mat[:, full_idx]
+    tile_s = sims_mat[:, tile_mat].max(axis=2) if tile_mat.size else full_s
+    return keys, 0.5 * full_s + 0.5 * tile_s, full_idx, tile_mat
+
+
 def cmd_search(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     index_dir = Path(args.index)
@@ -249,23 +267,66 @@ def cmd_search(args):
     # Warm-up so reported latency excludes first-call overhead.
     embed_texts(model, processor, ["warm up"], device)
     start = time.time()
-    q_emb = embed_texts(model, processor, [clean_query(q["text"]) for q in queries], device)
-    sims = q_emb @ embeddings.T
-    def score_fn(texts):
-        if not texts:
-            return []
-        emb = embed_texts(model, processor,
-                          [clean_query(t) for t in texts], device)
-        return [aggregate_scores(row, meta["frames"])
-                for row in emb @ embeddings.T]
 
-    answers = []
+    # Batch and deduplicate all query, stripped, and counterfactual probes.
+    q_cleans = [clean_query(q["text"]) for q in queries]
+    stripped_list = [
+        clean_query(re.sub(r"\b(" + "|".join(ADJECTIVES) + r")\b", "",
+                           q["text"].lower(), flags=re.I))
+        for q in queries
+    ]
+    cf_lists = [[clean_query(c) for c in counterfactuals(q["text"])] for q in queries]
+    all_texts = list(dict.fromkeys(
+        q_cleans + stripped_list + [c for cfs in cf_lists for c in cfs]
+    ))
+    emb_chunks = [
+        embed_texts(model, processor, all_texts[i:i + 64], device)
+        for i in range(0, len(all_texts), 64)
+    ]
+    t_emb = np.concatenate(emb_chunks, axis=0)
+    t_map = {t: i for i, t in enumerate(all_texts)}
+
+    frames = meta["frames"]
+    q_idx = [t_map[t] for t in q_cleans]
+    s_idx = [t_map[t] for t in stripped_list]
+    keys, qs_mat, full_idx, tile_mat = aggregate_scores_batch(
+        t_emb[q_idx] @ embeddings.T, frames)
+    _, ss_mat, _, _ = aggregate_scores_batch(
+        t_emb[s_idx] @ embeddings.T, frames)
+
+    answers, debug_rows = [], []
     for qi, query in enumerate(queries):
-        scores = aggregate_scores(sims[qi], meta["frames"])
-        (video_id, time_s), score = max(scores.items(), key=lambda kv: kv[1])
-        color_diff, cf_margin = rejection_features(
-            query["text"], scores, (video_id, time_s), score_fn)
-        if is_rejected(color_diff, cf_margin):
+        best_ki = int(np.argmax(qs_mat[qi]))
+        video_id, time_s = keys[best_ki]
+        score = float(qs_mat[qi, best_ki])
+        color_diff = score - float(np.max(ss_mat[qi]))
+        cfs = cf_lists[qi]
+        if cfs:
+            cf_embs = t_emb[[t_map[c] for c in cfs]]
+            v_idx = np.concatenate(([full_idx[best_ki]], tile_mat[best_ki]))
+            cf_sims = cf_embs @ embeddings[v_idx].T
+            cf_frame = 0.5 * cf_sims[:, 0] + 0.5 * cf_sims[:, 1:].max(axis=1)
+            cf_margin = score - float(np.max(cf_frame))
+        else:
+            cf_margin = 0.0
+
+        row_vals = qs_mat[qi]
+        score_pct = float(np.mean(row_vals <= score))
+        score_z = float((score - row_vals.mean()) / max(row_vals.std(), 1e-6))
+        rejected = is_rejected(color_diff, cf_margin)
+
+        debug_rows.append({
+            "id": query["id"],
+            "candidate_video_id": video_id,
+            "candidate_time_s": time_s,
+            "score": round(score, 4),
+            "score_pct": round(score_pct, 4),
+            "score_z": round(score_z, 3),
+            "color_diff": round(color_diff, 4),
+            "cf_margin": round(cf_margin, 4),
+            "decision": "NOT_FOUND" if rejected else "FOUND",
+        })
+        if rejected:
             answers.append({"id": query["id"], "status": "NOT_FOUND"})
             print(f"{query['id']}: NOT_FOUND (candidate {video_id}@{time_s}s "
                   f"score={score:.3f} color_diff={color_diff:+.3f} "
@@ -276,10 +337,12 @@ def cmd_search(args):
                 "status": "FOUND",
                 "video_id": video_id,
                 "time_s": time_s,
-                "score": round(float(score), 4),
+                "score": round(score, 4),
             })
     latency_ms = (time.time() - start) * 1000.0
     Path(args.out).write_text(json.dumps(answers, indent=2))
+    Path(args.out).with_name("answers_debug.json").write_text(
+        json.dumps(debug_rows, indent=2))
     print(json.dumps(answers, indent=2))
     print(f"Warm query latency: {latency_ms:.1f} ms for {len(queries)} queries "
           f"({latency_ms/len(queries):.1f} ms/query) on {device}, "

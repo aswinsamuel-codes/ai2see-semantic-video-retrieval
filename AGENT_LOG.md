@@ -48,3 +48,25 @@
   winning tile at each chosen frame) and verified visually that all
   20 frames show a labelled square; documented as tile-region
   localisation, not detector output.
+
+## Phase 0 / Phase 1 / Phase 3 Hardening
+- **Instruction:** Reconcile `answers.json` with docs, evaluate a
+  learned rejection classifier on an expanded calibration set with
+  an audit trail, and batch rejection probes to cut query latency.
+- **Check I ran:** Re-ran `main.py search` against committed `index/`
+  and `queries.json` and diffed against `answers.json`: byte-for-byte
+  match (`13/16` genuine kept, `Q04/Q07/Q17` lost, `4/4` absent
+  rejected). Any earlier mismatch between docs and outputs came from
+  comparing thresholds calibrated against an earlier `aggregate_scores`/
+  probe list before the final `REJECT_COLOR_DIFF`/`REJECT_CF_MARGIN`
+  commit. Evaluated balanced 5-fold CV logistic regression on `Q01–Q13`
+  + 66 synthetic colour/object/location swaps (`Precision=0.190,
+  Recall=0.615, F1=0.291`): linear `raw_score` weighting let `Q14`
+  (`0.3047`) pass while losing `Q05`/`Q08`. Benchmarked deduplicated
+  batched probe embedding + vectorised `aggregate_scores_batch` +
+  7-view per-frame `cf_max` (`5455.6 ms` → `4013.1 ms` for 20 queries).
+- **Decision:** Kept the non-compensatory `color_diff` + `cf_margin`
+  gate, kept the vectorised/batched `cmd_search` (`answers.json`
+  unchanged), added `answers_debug.json` per-query audit logging, and
+  added `test_search_matches_committed_answers()` in `test_retrieval.py`
+  (`6 tests passed`).
