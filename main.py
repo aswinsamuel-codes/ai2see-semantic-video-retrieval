@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Semantic video retrieval baseline (AI2SEE Stage 1).
+"""Semantic video retrieval (AI2SEE Stage 2: crop tiling).
 
 Index: sample each video at 1 fps, embed frames with CLIP
 (openai/clip-vit-base-patch32 via Hugging Face transformers),
@@ -24,7 +24,7 @@ from transformers import CLIPModel, CLIPProcessor
 
 MODEL_ID = "openai/clip-vit-base-patch32"
 SAMPLE_FPS = 1.0
-BATCH = 16
+BATCH = 32
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 
 
@@ -44,9 +44,7 @@ def embed_images(model, processor, images, device):
     for i in range(0, len(images), BATCH):
         batch = images[i:i + BATCH]
         inputs = processor(images=batch, return_tensors="pt").to(device)
-        feats = model.get_image_features(**inputs)
-        if not isinstance(feats, torch.Tensor):
-            feats = feats.pooler_output
+        feats = model.get_image_features(**inputs).pooler_output
         out.append(feats.cpu().numpy().astype(np.float32))
     return normalise(np.concatenate(out, axis=0))
 
@@ -55,9 +53,7 @@ def embed_images(model, processor, images, device):
 def embed_texts(model, processor, texts, device):
     inputs = processor(text=texts, return_tensors="pt", padding=True,
                        truncation=True).to(device)
-    feats = model.get_text_features(**inputs)
-    if not isinstance(feats, torch.Tensor):
-        feats = feats.pooler_output
+    feats = model.get_text_features(**inputs).pooler_output
     return normalise(feats.cpu().numpy().astype(np.float32))
 
 
@@ -80,6 +76,49 @@ def sample_frames(path: Path, fps: float = SAMPLE_FPS):
     cap.release()
 
 
+def tile_views(img):
+    """Full frame + overlapping square tiles (3 cols x 2 rows).
+
+    Small objects (drink dispensers, snack packets, a hydrant) occupy
+    <1% of a 1920px surveillance frame and vanish when CLIP resizes the
+    whole frame to 224px. Square tiles (side = 75% of frame height)
+    each get their own 224px input with no aspect distortion, roughly
+    2.4x effective zoom; overlap avoids cutting objects on boundaries.
+    The full frame is kept undistorted for global-context queries.
+    """
+    w, h = img.size
+    side = int(h * 0.75)
+    xs = [0, (w - side) // 2, w - side]
+    ys = [0, h - side]
+    views = [("full", img)]
+    for r, y in enumerate(ys):
+        for c, x in enumerate(xs):
+            views.append((f"tile{r}{c}",
+                          img.crop((x, y, x + side, y + side)).resize((224, 224))))
+    return views
+
+
+def aggregate_scores(sims_row, frames):
+    """Combine per-view similarities into one score per (video, time).
+
+    score = 0.5 * full-frame + 0.5 * best tile. Pure max over tiles
+    inflates scores (more chances to match by luck) and regressed
+    large-object queries in testing; blending keeps global context
+    while letting a strong tile rescue a small object.
+    Returns {(video_id, time_s): score}.
+    """
+    full, best_tile = {}, {}
+    for sim, fr in zip(sims_row, frames):
+        key = (fr["video_id"], fr["time_s"])
+        if fr.get("view", "full") == "full":
+            full[key] = float(sim)
+        else:
+            best_tile[key] = max(best_tile.get(key, -1.0), float(sim))
+    return {k: 0.5 * full.get(k, best_tile.get(k, 0.0))
+            + 0.5 * best_tile.get(k, full.get(k, 0.0))
+            for k in set(full) | set(best_tile)}
+
+
 def cmd_index(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     videos_dir = Path(args.videos)
@@ -95,24 +134,32 @@ def cmd_index(args):
     for path in files:
         video_id = path.stem
         frames = list(sample_frames(path))
-        emb = embed_images(model, processor, [f for _, f in frames], device)
+        views, view_meta = [], []
+        for t, img in frames:
+            for view_name, view_img in tile_views(img):
+                views.append(view_img)
+                view_meta.append({"video_id": video_id, "time_s": t,
+                                  "view": view_name})
+        emb = embed_images(model, processor, views, device)
         all_emb.append(emb)
-        meta.extend({"video_id": video_id, "time_s": t} for t, _ in frames)
-        print(f"{video_id}: {len(frames)} frames")
+        meta.extend(view_meta)
+        print(f"{video_id}: {len(frames)} frames x {len(views)//max(len(frames),1)} views")
     embeddings = np.concatenate(all_emb, axis=0)
     np.savez_compressed(out_dir / "embeddings.npz", embeddings=embeddings)
     index_meta = {
         "model_id": MODEL_ID,
         "device": device,
         "sample_fps": SAMPLE_FPS,
-        "frames_processed": len(meta),
+        "frames_processed": len({(m["video_id"], m["time_s"]) for m in meta}),
+        "views_processed": len(meta),
+        "views_per_frame": 7,
         "embedding_dim": int(embeddings.shape[1]),
         "indexing_time_s": round(time.time() - start, 2),
         "frames": meta,
     }
     (out_dir / "index.json").write_text(json.dumps(index_meta, indent=2))
     size = sum(p.stat().st_size for p in out_dir.iterdir())
-    print(f"Indexed {len(meta)} frames from {len(files)} videos "
+    print(f"Indexed {len(meta)} views from {len(files)} videos "
           f"in {index_meta['indexing_time_s']}s on {device}; "
           f"index size {size/1024:.1f} KiB -> {out_dir}")
 
@@ -144,14 +191,14 @@ def cmd_search(args):
     sims = q_emb @ embeddings.T
     answers = []
     for qi, query in enumerate(queries):
-        best = int(np.argmax(sims[qi]))
-        frame = meta["frames"][best]
+        scores = aggregate_scores(sims[qi], meta["frames"])
+        (video_id, time_s), score = max(scores.items(), key=lambda kv: kv[1])
         answers.append({
             "id": query["id"],
             "status": "FOUND",
-            "video_id": frame["video_id"],
-            "time_s": frame["time_s"],
-            "score": round(float(sims[qi][best]), 4),
+            "video_id": video_id,
+            "time_s": time_s,
+            "score": round(float(score), 4),
         })
     latency_ms = (time.time() - start) * 1000.0
     Path(args.out).write_text(json.dumps(answers, indent=2))

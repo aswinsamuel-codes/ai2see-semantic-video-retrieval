@@ -59,11 +59,11 @@ calibrated probability).
 
 | Query | Answer | Score | Evidence visible? |
 |-------|--------|-------|-------------------|
-| Q01 indoor waiting area, rows of benches | V1 @ 47.0s | 0.300 | Yes |
-| Q02 large white bus in parking-lot foreground | V2 @ 18.0s | 0.327 | Yes |
-| Q03 bicycle between parked cars | V2 @ 34.0s | 0.295 | Yes |
-| Q04 person on pink/red bench near window | V1 @ 19.0s | 0.197 | Yes (small, background) |
-| Q05 pedestrian after bus/bicycle gone | V2 @ 52.0s | 0.234 | Yes |
+| Q01 indoor waiting area, rows of benches | V2 @ 47.0s | 0.300 | Yes |
+| Q02 large white bus in parking-lot foreground | V1 @ 18.0s | 0.327 | Yes |
+| Q03 bicycle between parked cars | V1 @ 34.0s | 0.295 | Yes |
+| Q04 person on pink/red bench near window | V2 @ 19.0s | 0.197 | Yes (small, background) |
+| Q05 pedestrian after bus/bicycle gone | V1 @ 52.0s | 0.234 | Yes |
 
 5/5 after query cleaning; 4/5 before (see below).
 
@@ -71,7 +71,7 @@ calibrated probability).
 
 With the raw query *"Show a pedestrian walking left across the
 foreground after the bus and bicycle are gone"*, the top hit was
-**V2 @ 19s, score 0.222 — a frame dominated by the bus itself**, the
+**V1 @ 19s, score 0.222 — a frame dominated by the bus itself**, the
 exact thing the query says should be gone.
 
 Explanation (testable): CLIP scores a single frame against the whole
@@ -81,7 +81,7 @@ the strong nouns *bus* and *bicycle* pull retrieval toward frames
 containing them. Prediction: removing the temporal clause should move
 the top hit to an actual pedestrian frame. Test: searching only
 *"a pedestrian walking left across the foreground"* returned
-**V2 @ 52s** (pedestrian mid-frame, bus/bicycle absent from the
+**V1 @ 52s** (pedestrian mid-frame, bus/bicycle absent from the
 foreground), and simpler variants ("a person walking in a parking
 lot", 0.301) agreed on the same 49–57s window. The fix was then
 applied generically in `clean_query()` and all five queries were
@@ -95,11 +95,11 @@ embedding dilutes them — the Stage 2 problem.
 
 ## Measured performance (this run)
 
-- Device: CPU; CUDA used automatically if present
+- Device: CPU (shared cloud VM, ~1.5 cores); CUDA used automatically if present
 - Frames processed: 120 (2 videos × 60s @ 1 fps)
-- Indexing time: 39.51 s (model load excluded; dominated by CPU CLIP inference)
-- Index size: 230.8 KiB (`embeddings.npz` + `index.json`)
-- Warm query latency: 56.4 ms for 5 queries (11.3 ms/query), model already loaded
+- Indexing time: 91.9 s (model load excluded; dominated by CPU CLIP inference)
+- Index size: 230 KiB (`embeddings.npz` 224 KiB + `index.json` 7 KiB)
+- Warm query latency: ~205 ms for 5 queries (~41 ms/query), model already loaded
 
 ## Data credit
 
@@ -107,3 +107,56 @@ MEVA / Multiview Extended Video with Activities — Kitware Inc. and
 IARPA, CC BY 4.0 (https://mevadata.org/). Excerpts trimmed/muted/
 renamed by AI2SEE for this exercise. Footage is not included in this
 repository; `contact_sheet.jpg` shows single retrieved frames only.
+
+## Stage 2 — Small objects and interactions (Q06–Q13, videos V1–V4)
+
+Frozen Stage 1 baseline was run first on all 13 queries
+(`answers_baseline.json`, `contact_sheet_baseline.jpg`): 240 frames,
+indexing 173.4s CPU, index 461 KiB, warm query 79 ms/query.
+
+Baseline misses inspected: **Q08** (silver drink dispensers near gym
+bleachers) returned V2@44s, the waiting area — no dispensers, no gym.
+The dispensers sit on a small table at the left edge of V3 and occupy
+well under 1% of the 1920px frame; CLIP's 224px whole-frame resize
+erases them, so the query matched generic indoor furniture instead.
+**Q11** also stayed in V2 in both versions (person bending over a bag
+by a bench) — plausible evidence, kept as a known uncertainty rather
+than hand-corrected.
+
+Prediction: giving sub-regions their own 224px CLIP input (crop
+tiling) should rescue Q08-type queries without changing the model.
+
+### Improvement: overlapping square crop tiling
+Each 1 fps frame is indexed as 7 views: the undistorted full frame
+plus 6 overlapping square tiles (3 cols x 2 rows, side = 75% of frame
+height, ~2.4x effective zoom, no aspect distortion). Frame score =
+0.5 * full-frame similarity + 0.5 * best-tile similarity
+(`aggregate_scores`). Pure tile-max was rejected in testing: it
+inflates scores and regressed large-object queries; an earlier
+aspect-distorting 2x2 tiling regressed Q01/Q05 and was replaced by
+square tiles. Same CLI interface as Stage 1.
+
+### Before / after (same ranked evidence, `comparison_stage2.jpg`)
+| Query | Baseline | Tiled | Verdict |
+|-------|----------|-------|---------|
+| Q06 camouflage backpack on black bench | V2@19s 0.218 | V2@39s 0.252 | Yes, bag on bench |
+| Q07 small red fire hydrant, parking-lot edge | V1@55s 0.274 | V1@55s 0.276 | Same frame; hydrant tiny |
+| Q08 silver drink dispensers, gym bleachers | V2@44s 0.222 | **V3@15s 0.239** | **Fixed: gym + drinks table** |
+| Q09 orange snack packets near lockers | V4@21s 0.261 | V4@8s 0.270 | Yes, snack table |
+| Q10 red top left of chair block | V3@11s 0.314 | V3@7s 0.324 | Yes |
+| Q11 black jacket/green shoes/high bun, bending over bag | V2@56s 0.253 | V2@56s 0.269 | Same; uncertain |
+| Q12 light blue reaching for drinks | V3@53s 0.260 | V3@53s 0.269 | Yes, at drinks table |
+| Q13 blue shirt getting up behind snack table | V4@58s 0.275 | V4@51s 0.284 | Yes |
+
+Regression check Q01–Q05: all five still correct (Q01 V2@47s,
+Q02 V1@20s, Q03 V1@34s, Q04 V2@19s, Q05 V1@56s) — no regression.
+
+Cost: indexing 308.3s vs 173.4s baseline on this shared CPU VM
+(1680 views vs 240 frames; ~1.8x wall time because tiles are
+pre-resized to 224px), index 3.26 MB vs 0.46 MB (~7x), warm query
+93 vs 79 ms/query. On a normal laptop both are far faster
+(Stage 1 indexed in 31.9s locally).
+
+Tests: `python test_retrieval.py` — query cleaning (Stage 1 Q05
+failure), tile coverage, and tile-rescue aggregation (Stage 2 Q08
+failure mode). 3 tests passed.
