@@ -26,6 +26,8 @@ MODEL_ID = "openai/clip-vit-base-patch32"
 SAMPLE_FPS = 1.0
 BATCH = 32
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
+MIN_SCORE = 0.235
+MIN_MARGIN = 0.011
 
 
 def load_model(device):
@@ -177,6 +179,23 @@ def clean_query(text: str) -> str:
     return text.rstrip(".")
 
 
+def decide_match(scores, min_score: float = MIN_SCORE,
+                 min_margin: float = MIN_MARGIN):
+    """Return (video_id, time_s, score) or None if rejected as NOT_FOUND.
+
+    Rejects when the top score is below `min_score` or when its margin
+    over the best-scoring frame from any other video is below `min_margin`.
+    """
+    if not scores:
+        return None
+    (best_vid, best_t), best_s = max(scores.items(), key=lambda kv: kv[1])
+    other = [s for (vid, _), s in scores.items() if vid != best_vid]
+    margin = best_s - (max(other) if other else 0.0)
+    if best_s < min_score or margin < min_margin:
+        return None
+    return best_vid, best_t, float(best_s)
+
+
 def cmd_search(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     index_dir = Path(args.index)
@@ -192,14 +211,18 @@ def cmd_search(args):
     answers = []
     for qi, query in enumerate(queries):
         scores = aggregate_scores(sims[qi], meta["frames"])
-        (video_id, time_s), score = max(scores.items(), key=lambda kv: kv[1])
-        answers.append({
-            "id": query["id"],
-            "status": "FOUND",
-            "video_id": video_id,
-            "time_s": time_s,
-            "score": round(float(score), 4),
-        })
+        match = decide_match(scores)
+        if match is None:
+            answers.append({"id": query["id"], "status": "NOT_FOUND"})
+        else:
+            video_id, time_s, score = match
+            answers.append({
+                "id": query["id"],
+                "status": "FOUND",
+                "video_id": video_id,
+                "time_s": time_s,
+                "score": round(score, 4),
+            })
     latency_ms = (time.time() - start) * 1000.0
     Path(args.out).write_text(json.dumps(answers, indent=2))
     print(json.dumps(answers, indent=2))
@@ -219,8 +242,9 @@ def frame_at(path: Path, time_s: float):
 
 
 def cmd_contact_sheet(args):
-    """Best frame per query, labelled with query id, video and timestamp."""
-    answers = json.loads(Path(args.answers).read_text())
+    """Best frame per FOUND query, labelled with query id, video and timestamp."""
+    answers = [a for a in json.loads(Path(args.answers).read_text())
+               if a.get("status") == "FOUND"]
     queries = {q["id"]: q["text"] for q in json.loads(Path(args.queries).read_text())}
     videos_dir = Path(args.videos)
     thumb_w, thumb_h, label_h = 480, 270, 64

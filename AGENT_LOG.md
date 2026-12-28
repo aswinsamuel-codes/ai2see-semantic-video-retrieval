@@ -29,3 +29,19 @@
   square tiles and re-verified: Q08 fixed (V3@15s), Q01–Q05 intact.
   Q11 unchanged in both versions — left as documented uncertainty,
   no hand-editing of answers.
+
+## Stage 3
+- **Instruction:** Freeze Stage 2 baseline on Q01–Q20 (`answers_stage3_baseline.json`),
+  visually inspect Q14–Q20 for genuine vs absent evidence, then add
+  `NOT_FOUND` rejection calibrated on a subset and evaluate separately.
+- **Check I ran:** Inspected `contact_sheet_stage3_baseline.jpg` and
+  zoomed crops of `V1` (`Q15` sign, `Q17` handbag) and `V4` (`Q19` dark
+  sunglasses). Confirmed `Q15, Q17, Q19` are genuine and `Q14, Q16, Q18, Q20`
+  are absent. Tested a threshold + cross-video margin grid on the
+  calibration subset (`Q01, Q02, Q05, Q08, Q18, Q20`) and evaluated
+  separately on the remaining 14 queries.
+- **Decision:** Added `decide_match(MIN_SCORE=0.235, MIN_MARGIN=0.011)`
+  returning `{"id", "status": "NOT_FOUND"}` and updated `contact-sheet`
+  to skip `NOT_FOUND` rows. Rejected `Q20` (`1/4` absent) with `4/16`
+  genuine lost (`Q04, Q13, Q17, Q19`), and documented why scene-matched
+  near-misses (`Q14, Q16, Q18`) bypass cosine threshold+margin.

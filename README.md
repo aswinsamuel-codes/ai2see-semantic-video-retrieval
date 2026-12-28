@@ -160,3 +160,39 @@ pre-resized to 224px), index 3.26 MB vs 0.46 MB (~7x), warm query
 Tests: `python test_retrieval.py` — query cleaning (Stage 1 Q05
 failure), tile coverage, and tile-rescue aggregation (Stage 2 Q08
 failure mode). 3 tests passed.
+
+## Stage 3 — Rejection of absent / near-miss queries (Q01–Q20, V1–V4)
+
+Frozen Stage 2 baseline was run on all 20 queries
+(`answers_stage3_baseline.json`, `contact_sheet_stage3_baseline.jpg`):
+208–261 ms warm latency (~13.0 ms/query locally), returning `FOUND` for
+all 20 queries (0/4 absent queries rejected).
+
+### Visual ground-truth inspection of Q14–Q20
+- **Genuine (present in V1–V4):**
+  - **Q15** (freestanding sign beside pale wall): present in `V1`, though baseline returned `V4@27.0s` (`0.2518`).
+  - **Q17** (light-colored handbag on black bench beside seated person in light top): `V1@39.0s` (`0.2321`), verified on zoomed crop.
+  - **Q19** (customer in dark sunglasses reaching across snack table): `V4@51.0s` (`0.2521`), verified on zoomed crop.
+- **Absent (no matching evidence in V1–V4):**
+  - **Q14** (cyclist on wooden gym floor): absent; baseline returned `V3@43.0s` (`0.3047`).
+  - **Q16** (bright yellow school bus past parked cars): absent; baseline returned `V2@33.0s` (`0.2810`).
+  - **Q18** (person in locker hallway wearing bright yellow motorcycle helmet): absent; baseline returned `V4@31.0s` (`0.2604`).
+  - **Q20** (red bicycle beside pink bench in waiting room): absent; baseline returned `V1@20.0s` (`0.2324`).
+
+### Rejection rule (`decide_match`) and calibration split
+A query is marked `NOT_FOUND` unless:
+- `score >= MIN_SCORE (0.235)`, **and**
+- `cross_video_margin >= MIN_MARGIN (0.011)`, where `cross_video_margin = best_score - max_score_in_other_videos`.
+
+Calibration and held-out evaluation were separated:
+- **Calibration subset (6 queries: `Q01, Q02, Q05, Q08` genuine; `Q18, Q20` absent):**
+  - Kept `4/4` genuine (`Q01, Q02, Q05, Q08`) and rejected `1/2` absent (`Q20` at `0.2324 < 0.235`, `margin=0.0109`). `Q18` (`0.2604`, `margin=0.0358`) was not rejected.
+- **Held-out evaluation subset (14 queries: `Q03, Q04, Q06, Q07, Q09, Q10, Q11, Q12, Q13, Q15, Q17, Q19` genuine; `Q14, Q16` absent):**
+  - Kept `8/12` genuine (`Q03, Q06, Q07, Q09, Q10, Q11, Q12`, plus `Q15` on wrong video `V4`), lost `4/12` genuine (`Q04` `0.2223`, `Q17` `0.2321`, `Q13` `margin=0.0090`, `Q19` `margin=0.0075`), and did not reject `Q14` (`0.3047`, `margin=0.0408`) or `Q16` (`0.2810`, `margin=0.0823`).
+
+### Baseline vs Stage 3 summary (all 20 queries)
+- **False matches rejected:** `1/4` (`Q20` rejected; `Q14, Q16, Q18` remain false positives).
+- **Genuine matches lost:** `4/16` (`Q04, Q13, Q17, Q19`); `12/16` retained.
+- **Why near-misses survive score+margin:** Single-encoder CLIP cosine similarity is dominated by matching scene context ("wooden floor of the gym", "parked cars", "locker-lined hallway"), which gives high scores and strong cross-video margins even when the foreground detail ("cyclist", "yellow school bus", "yellow helmet") is absent. Rejecting those reliably requires object/attribute-level verification (e.g. detector or VLM reranker) rather than global cosine thresholds alone.
+
+Tests: `python test_retrieval.py` — 4 tests passed (added `decide_match` rejection/acceptance unit test).

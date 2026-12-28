@@ -23,3 +23,14 @@
   Q01/Q05; pure tile-max inflated scores.
 - Added `test_retrieval.py` (3 tests). Index 3.26 MB, indexing
   308.3s CPU, warm query 93 ms/query.
+
+## Stage 3 — NOT_FOUND rejection (Q01–Q20)
+- Froze Stage 2 baseline on Q01–Q20: `answers_stage3_baseline.json` and
+  `contact_sheet_stage3_baseline.jpg` (260.9 ms for 20 queries).
+- Added `decide_match()` in `main.py` (`MIN_SCORE=0.235`, `MIN_MARGIN=0.011`
+  over best other-video score), returning `{"id", "status": "NOT_FOUND"}`.
+- Updated `cmd_contact_sheet()` to filter `status == "FOUND"` rows.
+- Calibrated on 6 queries (`Q01, Q02, Q05, Q08, Q18, Q20`) and evaluated
+  separately on the remaining 14: `1/4` absent rejected (`Q20`), `4/16`
+  genuine lost (`Q04, Q13, Q17, Q19`).
+- Added rejection unit test in `test_retrieval.py` (4 tests passed).
