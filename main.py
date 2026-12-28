@@ -241,27 +241,93 @@ def frame_at(path: Path, time_s: float):
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
 
+def tile_box(w: int, h: int, view_name: str):
+    """Return (x0, y0, x1, y1) in source pixels for `tileRC`, or None."""
+    if not view_name.startswith("tile") or len(view_name) != 6:
+        return None
+    r, c = int(view_name[4]), int(view_name[5])
+    side = int(h * 0.75)
+    xs = [0, (w - side) // 2, w - side]
+    ys = [0, h - side]
+    return xs[c], ys[r], xs[c] + side, ys[r] + side
+
+
 def cmd_contact_sheet(args):
-    """Best frame per FOUND query, labelled with query id, video and timestamp."""
-    answers = [a for a in json.loads(Path(args.answers).read_text())
-               if a.get("status") == "FOUND"]
-    queries = {q["id"]: q["text"] for q in json.loads(Path(args.queries).read_text())}
+    """Best frame per query (Q01-Q20), green FOUND / red NOT_FOUND + yellow best tile."""
+    answers = json.loads(Path(args.answers).read_text())
+    q_list = json.loads(Path(args.queries).read_text())
+    queries = {q["id"]: q["text"] for q in q_list}
     videos_dir = Path(args.videos)
+
+    # Compute per-query top candidate & best tile from index when available.
+    top_cand, best_tiles = {}, {}
+    index_dir = Path(args.index)
+    if (index_dir / "index.json").exists() and (index_dir / "embeddings.npz").exists():
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        meta = json.loads((index_dir / "index.json").read_text())
+        embeddings = np.load(index_dir / "embeddings.npz")["embeddings"]
+        model, processor = load_model(device)
+        q_emb = embed_texts(model, processor, [clean_query(q["text"]) for q in q_list], device)
+        sims = q_emb @ embeddings.T
+        for qi, q in enumerate(q_list):
+            scores = aggregate_scores(sims[qi], meta["frames"])
+            (bv, bt), bs = max(scores.items(), key=lambda kv: kv[1])
+            top_cand[q["id"]] = (bv, bt, round(float(bs), 4))
+            best_tiles[q["id"]] = (qi, sims[qi], meta["frames"])
+
     thumb_w, thumb_h, label_h = 480, 270, 64
     cols = 2
     rows = (len(answers) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * thumb_w, rows * (thumb_h + label_h)), "white")
     draw = ImageDraw.Draw(sheet)
     for i, ans in enumerate(answers):
-        path = next(videos_dir.glob(ans["video_id"] + ".*"))
-        img = frame_at(path, ans["time_s"]).resize((thumb_w, thumb_h))
+        qid = ans["id"]
+        status = ans.get("status", "FOUND")
+        is_found = status == "FOUND"
+        color = "green" if is_found else "red"
         x, y = (i % cols) * thumb_w, (i // cols) * (thumb_h + label_h)
-        sheet.paste(img, (x, y))
-        draw.text((x + 8, y + thumb_h + 6),
-                  f"{ans['id']}  {ans['video_id']} @ {ans['time_s']}s  "
-                  f"score={ans['score']}", fill="black")
-        draw.text((x + 8, y + thumb_h + 28),
-                  queries.get(ans["id"], "")[:72], fill="dimgray")
+
+        if is_found:
+            vid, ts, sc = ans["video_id"], ans["time_s"], ans["score"]
+        elif qid in top_cand:
+            vid, ts, sc = top_cand[qid]
+        else:
+            vid, ts, sc = None, None, None
+
+        if vid is not None:
+            path = next(videos_dir.glob(vid + ".*"))
+            orig = frame_at(path, ts)
+            ow, oh = orig.size
+            img = orig.resize((thumb_w, thumb_h))
+            sheet.paste(img, (x, y))
+            if qid in best_tiles:
+                _, sim_row, frames = best_tiles[qid]
+                tile_sims = [
+                    (float(sim_row[fi]), fr.get("view", ""))
+                    for fi, fr in enumerate(frames)
+                    if (fr["video_id"], fr["time_s"]) == (vid, ts)
+                    and fr.get("view", "").startswith("tile")
+                ]
+                if tile_sims:
+                    _, best_view = max(tile_sims, key=lambda kv: kv[0])
+                    box = tile_box(ow, oh, best_view)
+                    if box is not None:
+                        sx, sy = thumb_w / ow, thumb_h / oh
+                        bx0, by0, bx1, by1 = (
+                            x + int(box[0] * sx),
+                            y + int(box[1] * sy),
+                            x + int(box[2] * sx),
+                            y + int(box[3] * sy),
+                        )
+                        draw.rectangle([bx0, by0, bx1, by1], outline="yellow", width=4)
+            header = f"{qid} [{status}]  {vid} @ {ts}s  score={sc}"
+        else:
+            draw.rectangle([x, y, x + thumb_w, y + thumb_h], fill="lightgray")
+            header = f"{qid} [{status}]"
+
+        draw.rectangle([x, y, x + thumb_w - 1, y + thumb_h - 1], outline=color, width=3)
+        draw.text((x + 8, y + thumb_h + 6), header, fill=color)
+        draw.text((x + 8, y + thumb_h + 28), queries.get(qid, "")[:72], fill="dimgray")
     sheet.save(args.out)
     print(f"Wrote {args.out}")
 
@@ -282,6 +348,7 @@ def main():
     p.add_argument("--videos", required=True)
     p.add_argument("--queries", required=True)
     p.add_argument("--answers", required=True)
+    p.add_argument("--index", default="index")
     p.add_argument("--out", default="contact_sheet.jpg")
     p.set_defaults(fn=cmd_contact_sheet)
     args = parser.parse_args()
