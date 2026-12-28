@@ -168,17 +168,36 @@ def cmd_index(args):
           f"index size {size/1024:.1f} KiB -> {out_dir}")
 
 
-def clean_query(text: str) -> str:
-    """Strip imperative prefix and trailing temporal clause.
+def parse_temporal(text: str):
+    """Split a query into (event_clause, relation, cond_clause).
 
-    CLIP is a single-frame model: it cannot represent "after X is gone"
-    and instead matches the nouns in that clause (e.g. it returned the
-    bus itself for "...after the bus ... are gone"). Searching the main
-    clause only fixed that failure in Stage 1 verification.
+    Handles both leading ('After <cond>, show <event>') and trailing
+    ('<event> after/before/when <cond>') temporal clauses.
     """
-    text = re.sub(r"^(find|show)\s+", "", text.strip(), flags=re.I)
-    text = re.split(r"\s+(?:after|before|when)\s+", text, flags=re.I)[0]
-    return text.rstrip(".")
+    t = text.strip().rstrip(".")
+    m = re.match(r"^(after|before)\s+(.+?),\s*(?:find|show)\s+(.+)$", t, flags=re.I)
+    if m:
+        return m.group(3).strip(), m.group(1).lower(), m.group(2).strip()
+    m = re.match(r"^(?:find|show)\s+(.+?)(?:,?\s+\b(after|before|when)\b\s+(.+))$",
+                 t, flags=re.I)
+    if m:
+        rel = m.group(2).lower()
+        return m.group(1).strip(), (None if rel == "when" else rel), m.group(3).strip()
+    return re.sub(r"^(find|show)\s+", "", t, flags=re.I), None, None
+
+
+def clean_cond(cond: str):
+    """Strip temporal state verbs from condition clause; return (text, is_gone)."""
+    gone = bool(re.search(r"\b(gone|left|absent)\b", cond, flags=re.I))
+    c = re.sub(r"\b(is|are|has|have|was|were)\s+(gone|arrived(\s+there)?|left)\b",
+               "", cond, flags=re.I)
+    c = re.sub(r"\b(appears|arrives|leaves)\b", "", c, flags=re.I)
+    return re.sub(r"\s+", " ", c).strip(" ,."), gone
+
+
+def clean_query(text: str) -> str:
+    """Return the main event clause for single-frame CLIP embedding."""
+    return parse_temporal(text)[0]
 
 
 COLORS = ["red","pink","orange","yellow","green","blue","black","white",
@@ -199,19 +218,27 @@ REJECT_COLOR_DIFF = -0.004
 REJECT_CF_MARGIN = 0.002
 
 
-def counterfactuals(text):
-    """Colour/object-swap variants of a query (near-miss probes)."""
+def counterfactuals(text, limit: int = 4):
+    """Up to `limit` diverse colour/object-swap probes (Stage 4 speedup)."""
     t = text.lower()
     out = []
     for c in COLORS:
         if re.search(rf"\b{c}\b", t):
-            out += [re.sub(rf"\b{c}\b", c2, t) for c2 in COLORS if c2 != c]
+            for c2 in ("white", "red", "blue", "yellow", "black"):
+                if c2 != c:
+                    out.append(re.sub(rf"\b{c}\b", c2, t))
+                    if len(out) >= 2:
+                        break
+            break
     for o in OBJECT_WORDS:
         if re.search(rf"\b{o}\b", t):
-            out += [re.sub(rf"\b{o}\b", o2, t, count=1)
-                    for o2 in ["person","bench","table","bicycle","bus",
-                               "bag","chair","sign"] if o2 != o]
-    return out
+            for o2 in ("person", "bench", "bicycle", "bus", "bag"):
+                if o2 != o:
+                    out.append(re.sub(rf"\b{o}\b", o2, t, count=1))
+                    if len(out) >= limit:
+                        break
+            break
+    return out[:limit]
 
 
 def rejection_features(text, base_scores, key, score_fn):
@@ -257,6 +284,25 @@ def aggregate_scores_batch(sims_mat, frames):
     return keys, 0.5 * full_s + 0.5 * tile_s, full_idx, tile_mat
 
 
+def apply_temporal(ev_row, cond_row, rel, gone, vid_ranges,
+                   window: int = 20, weight: float = 0.25):
+    """Boost frames whose neighbouring 1fps window matches before/after order."""
+    out = ev_row.copy()
+    for lo, hi in vid_ranges.values():
+        c_slice = cond_row[lo:hi]
+        c_mean = float(np.mean(c_slice))
+        n = hi - lo
+        for i in range(n):
+            if rel == "after":
+                prior = float(np.max(c_slice[max(0, i - window):i])) if i > 0 else 0.0
+                bonus = max(0.0, prior - c_slice[i]) if gone else max(0.0, prior - c_mean)
+            else:
+                fut = float(np.max(c_slice[i + 1:min(n, i + 1 + window)])) if i + 1 < n else 0.0
+                bonus = max(0.0, fut - c_slice[i])
+            out[lo + i] += weight * bonus
+    return out
+
+
 def cmd_search(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     index_dir = Path(args.index)
@@ -268,8 +314,11 @@ def cmd_search(args):
     embed_texts(model, processor, ["warm up"], device)
     start = time.time()
 
-    # Batch and deduplicate all query, stripped, and counterfactual probes.
-    q_cleans = [clean_query(q["text"]) for q in queries]
+    # Parse temporal clauses and batch/deduplicate all probes.
+    parsed = [parse_temporal(q["text"]) for q in queries]
+    q_cleans = [ev for ev, _, _ in parsed]
+    cond_info = [clean_cond(c) if c else (None, False) for _, _, c in parsed]
+    cond_texts = [ct for ct, _ in cond_info if ct]
     stripped_list = [
         clean_query(re.sub(r"\b(" + "|".join(ADJECTIVES) + r")\b", "",
                            q["text"].lower(), flags=re.I))
@@ -277,7 +326,7 @@ def cmd_search(args):
     ]
     cf_lists = [[clean_query(c) for c in counterfactuals(q["text"])] for q in queries]
     all_texts = list(dict.fromkeys(
-        q_cleans + stripped_list + [c for cfs in cf_lists for c in cfs]
+        q_cleans + cond_texts + stripped_list + [c for cfs in cf_lists for c in cfs]
     ))
     emb_chunks = [
         embed_texts(model, processor, all_texts[i:i + 64], device)
@@ -294,23 +343,45 @@ def cmd_search(args):
     _, ss_mat, _, _ = aggregate_scores_batch(
         t_emb[s_idx] @ embeddings.T, frames)
 
+    vid_ranges = {}
+    for i, (v, _) in enumerate(keys):
+        if v not in vid_ranges:
+            vid_ranges[v] = [i, i + 1]
+        else:
+            vid_ranges[v][1] = i + 1
+
+    cond_mat = None
+    if cond_texts:
+        c_unique = list(dict.fromkeys(cond_texts))
+        _, c_scores, _, _ = aggregate_scores_batch(
+            t_emb[[t_map[t] for t in c_unique]] @ embeddings.T, frames)
+        cond_mat = {t: c_scores[i] for i, t in enumerate(c_unique)}
+
     answers, debug_rows = [], []
     for qi, query in enumerate(queries):
-        best_ki = int(np.argmax(qs_mat[qi]))
+        ev_row = qs_mat[qi]
+        _, rel, _ = parsed[qi]
+        ct, gone = cond_info[qi]
+        if rel and ct and cond_mat is not None:
+            tot_row = apply_temporal(ev_row, cond_mat[ct], rel, gone, vid_ranges)
+        else:
+            tot_row = ev_row
+        best_ki = int(np.argmax(tot_row))
         video_id, time_s = keys[best_ki]
-        score = float(qs_mat[qi, best_ki])
-        color_diff = score - float(np.max(ss_mat[qi]))
+        ev_score = float(ev_row[best_ki])
+        score = float(tot_row[best_ki])
+        color_diff = ev_score - float(np.max(ss_mat[qi]))
         cfs = cf_lists[qi]
         if cfs:
             cf_embs = t_emb[[t_map[c] for c in cfs]]
             v_idx = np.concatenate(([full_idx[best_ki]], tile_mat[best_ki]))
             cf_sims = cf_embs @ embeddings[v_idx].T
             cf_frame = 0.5 * cf_sims[:, 0] + 0.5 * cf_sims[:, 1:].max(axis=1)
-            cf_margin = score - float(np.max(cf_frame))
+            cf_margin = ev_score - float(np.max(cf_frame))
         else:
             cf_margin = 0.0
 
-        row_vals = qs_mat[qi]
+        row_vals = tot_row
         score_pct = float(np.mean(row_vals <= score))
         score_z = float((score - row_vals.mean()) / max(row_vals.std(), 1e-6))
         rejected = is_rejected(color_diff, cf_margin)
@@ -320,6 +391,8 @@ def cmd_search(args):
             "candidate_video_id": video_id,
             "candidate_time_s": time_s,
             "score": round(score, 4),
+            "event_score": round(ev_score, 4),
+            "temporal_rel": rel,
             "score_pct": round(score_pct, 4),
             "score_z": round(score_z, 3),
             "color_diff": round(color_diff, 4),
@@ -433,14 +506,16 @@ def cmd_contact_sheet(args):
         x, y = (i % cols) * thumb_w, (i // cols) * (thumb_h + label_h)
         found = ans.get("status") == "FOUND"
         cand = ans if found else candidates.get(ans["id"], ans)
-        if "video_id" in cand:
-            path = next(videos_dir.glob(cand["video_id"] + ".*"))
-            frame = frame_at(path, cand["time_s"])
+        vid = cand.get("video_id") or cand.get("candidate_video_id")
+        ts = cand.get("time_s") if "time_s" in cand else cand.get("candidate_time_s")
+        if vid is not None and ts is not None:
+            path = next(videos_dir.glob(vid + ".*"))
+            frame = frame_at(path, ts)
             img = frame.resize((thumb_w, thumb_h))
             sheet.paste(img, (x, y))
-            detail = f"{cand['video_id']} @ {cand['time_s']}s score={cand.get('score')}"
+            detail = f"{vid} @ {ts}s score={cand.get('score')}"
             # Square around the best-matching tile region for this query.
-            hit = tiles.get(ans["id"], {}).get((cand["video_id"], cand["time_s"]))
+            hit = tiles.get(ans["id"], {}).get((vid, ts))
             if hit:
                 view, tile_score = hit
                 box = tile_box(view, frame.width, frame.height, thumb_w, thumb_h)

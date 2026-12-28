@@ -46,3 +46,17 @@
   absent swaps (`Precision=0.190, Recall=0.615, F1=0.291`); batched and
   deduplicated probe embeddings + vectorised `aggregate_scores_batch`
   (`5455.6 ms` → `4013.1 ms` for 20 queries, `272.8` → `200.7 ms/query`).
+
+## Stage 4 — Repeated search & temporal ordering (Q01–Q24)
+- Extended `queries.json` to `all_public.json` (`Q01`–`Q24`); saved Stage 3
+  baseline on `Q01`–`Q24` to `answers_baseline_stage4.json` and
+  `contact_sheet_baseline_stage4.jpg`.
+- Added `parse_temporal()` + `clean_cond()` + `apply_temporal()` in `main.py`
+  for leading/trailing `before`/`after` window scoring (`Q23` fixed from
+  `V1@39.0s` to `V4@8.0s`).
+- Capped `counterfactuals(..., limit=4)` for a `3.13×` warm median speedup
+  (`160.7 ms` → `51.4 ms/query`, `p95` `374.3 ms` → `63.5 ms/query`).
+- Updated `cmd_contact_sheet()` to read `candidate_video_id`/`candidate_time_s`
+  from `answers_debug.json` and generated `contact_sheet_stage4.jpg`.
+- Added `REPORT_STAGE4.md` and `test_parse_temporal_and_event_order()`
+  (`7 tests passed`).

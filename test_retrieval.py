@@ -5,8 +5,9 @@ Run: python -m pytest test_retrieval.py   (or plain: python test_retrieval.py)
 from pathlib import Path
 from PIL import Image
 
-from main import (aggregate_scores, clean_query, cmd_search, counterfactuals,
-                  is_rejected, tile_box, tile_views)
+from main import (aggregate_scores, apply_temporal, clean_query, cmd_search,
+                  counterfactuals, is_rejected, parse_temporal, tile_box,
+                  tile_views)
 
 
 def test_clean_query_strips_temporal_clause():
@@ -75,6 +76,27 @@ def test_search_matches_committed_answers():
         assert actual == expected
 
 
+def test_parse_temporal_and_event_order():
+    import numpy as np
+    ev, rel, cond = parse_temporal(
+        "After bending down over a black bag, show the customer upright again.")
+    assert rel == "after"
+    assert ev == "the customer upright again"
+    assert "bending down" in cond
+
+    ev2, rel2, cond2 = parse_temporal(
+        "Show the bus crossing in front of the orange lift, before the cyclist appears.")
+    assert rel2 == "before"
+    assert ev2 == "the bus crossing in front of the orange lift"
+    assert "cyclist" in cond2
+
+    # Frame 1 (after condition peaks at frame 0) must beat frame 0 for 'after'.
+    ev_row = np.array([0.25, 0.25, 0.25], dtype=np.float32)
+    cond_row = np.array([0.35, 0.15, 0.15], dtype=np.float32)
+    tot = apply_temporal(ev_row, cond_row, "after", False, {"V1": (0, 3)}, window=2, weight=0.25)
+    assert int(np.argmax(tot)) == 1
+
+
 if __name__ == "__main__":
     test_clean_query_strips_temporal_clause()
     test_tile_views_cover_frame()
@@ -82,4 +104,5 @@ if __name__ == "__main__":
     test_rejection_rule()
     test_tile_box_is_square_region()
     test_search_matches_committed_answers()
-    print("6 tests passed")
+    test_parse_temporal_and_event_order()
+    print("7 tests passed")

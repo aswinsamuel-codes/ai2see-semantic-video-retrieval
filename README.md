@@ -228,6 +228,20 @@ Known limits: Q15 is kept but its frame is wrong
 queries whose colour words hurt CLIP (Q04 pink bench, Q07 red
 hydrant, Q17 handbag) are the false rejections.
 
+## Stage 4 — Repeated search, temporal ordering & latency (Q01–Q24)
+- **Temporal event-order scoring (`parse_temporal` + `apply_temporal`):**
+  Handles both leading (`After <cond>, show <event>`) and trailing
+  (`<event> before/after <cond>`) clauses, scoring a `20 s` neighbouring
+  1 fps window (`[t-20, t-1]` for `after`, `[t+1, t+20]` for `before`).
+  Fixed `Q23` from wrong video `V1@39.0s` to `V4@8.0s` (snack table).
+- **Speedup (`counterfactuals(..., limit=4)`):** Capping counterfactual
+  probes to 4 diverse swaps per query cut warm median latency from
+  `160.7 ms/query` (`p95=374.3 ms`) to `51.4 ms/query` (`p95=63.5 ms`)
+  across 3 warm passes (72 query runs) on CPU (`3.13×` median speedup).
+- See `REPORT_STAGE4.md` for full cold/warm benchmarks, two failure
+  analyses (`Q23`, `Q22`), and `contact_sheet_stage4.jpg`.
+- Tests: `python test_retrieval.py` — 7 tests passed.
+
 Contact-sheet squares: with `--index index`, each frame also gets a
 square drawn around the best-matching tile region for that query
 (yellow for FOUND, orange for the rejected NOT_FOUND candidate),

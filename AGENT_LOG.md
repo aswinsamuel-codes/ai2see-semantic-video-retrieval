@@ -70,3 +70,19 @@
   unchanged), added `answers_debug.json` per-query audit logging, and
   added `test_search_matches_committed_answers()` in `test_retrieval.py`
   (`6 tests passed`).
+
+## Stage 4
+- **Instruction:** Freeze Stage 3 baseline on `Q01`–`Q24`, add temporal
+  event-order scoring across neighbouring frames, benchmark cold/warm
+  median & p95 across 3 passes, and deliver one measured speedup.
+- **Check I ran:** Inspected `contact_sheet_baseline_stage4.jpg`: `Q23`
+  ("After bending down over a black bag, show the customer upright
+  again...") hit `V1@39.0s` (wrong video) because `clean_query()` did
+  not parse leading `After` clauses. Baseline 3-pass warm latency was
+  `160.7 ms/query` median (`p95=374.3 ms`) due to ~25 counterfactual
+  probes per query.
+- **Decision:** Added `parse_temporal()` + `apply_temporal()` (`20 s`
+  window, `0.25` weight) which moved `Q23` to `V4@8.0s`, capped
+  `counterfactuals(..., limit=4)` (`51.4 ms/query` median, `p95=63.5 ms`,
+  `3.13×` speedup), regenerated `contact_sheet_stage4.jpg` with
+  `--candidates answers_debug.json`, and wrote `REPORT_STAGE4.md`.
