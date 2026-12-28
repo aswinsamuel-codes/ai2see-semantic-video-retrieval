@@ -1,8 +1,12 @@
-# Semantic Video Retrieval — AI2SEE Stage 1
+# Semantic Video Retrieval — AI2SEE (Stages 1–4)
 
 Find a moment in a video collection from a natural-language query.
-Frames are embedded once with CLIP; queries are embedded with the CLIP
-text encoder and matched by cosine similarity.
+**Stage A** embeds 1 fps overlapping square tiles (`4x2+full`, 9 views/frame,
+`float16`) with CLIP `openai/clip-vit-base-patch32`. **Stage B** verifies
+candidates with subject-first `yolov8s-worldv2` open-vocabulary detection,
+generic CLIP crop-contrast scoring, upper-body HSV/CIELAB color checks,
+spatial co-occurrence, lightweight ROI motion cues, and spike-based temporal
+event-order scoring.
 
 ## Setup
 
@@ -12,25 +16,27 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Model weights (`openai/clip-vit-base-patch32`, ~600 MB) download from
-Hugging Face on first run and are cached locally.
+Model weights (`openai/clip-vit-base-patch32`, ~600 MB from Hugging Face, and
+`yolov8s-worldv2.pt`, ~24.7 MB from Ultralytics) download on first run and are
+cached locally (gitignored).
 
 ## Repository layout
 
 ```text
 main.py                    # CLI entry point (index / search / contact-sheet)
-retrieval/                 # Stage 4 two-stage grounding helpers
-  query_parser.py          #   Generic temporal + noun/color claim parser
-  color_verify.py          #   HSV/CIELAB crop-level color verification
-  verifier.py              #   YOLO-World v2 open-vocabulary verifier
-  grounding_sheet.py       #   Grounded contact sheet + zoom inset renderer
-benchmark.py               # Cold (unseen) vs warm (3-pass) benchmark runner
+retrieval/                 # Stage 4 subject-first two-stage grounding helpers
+  query_parser.py          #   Subject-first temporal, attribute, co-occurrence & motion parser
+  color_verify.py          #   HSV/CIELAB crop & upper-body clothing color verification
+  verifier.py              #   YOLO-World v2 + generic CLIP crop contrast + component caches
+  grounding_sheet.py       #   Grounded contact sheet (primary/anchor boxes + zoom insets)
+benchmark.py               # Cold (unseen) vs warm (3-pass component-cached) benchmark runner
 benchmark.json             # Latest recorded CPU/RAM & latency measurements
 queries.json               # Public evaluation queries (Q01-Q24)
-answers.json               # Final schema-compliant answers
-answers_debug.json         # Per-query audit trail (boxes, color, reason)
+answers.json               # Final schema-compliant answers (locked at 18/24 strict EXACT)
+answers_debug.json         # Per-query audit trail (boxes, rerank terms, color, reason)
 contact_sheet.jpg          # Final Stage 4 grounded contact sheet (Q01-Q24)
-docs/REPORT_STAGE4.md      # Concise Stage 4 report & failure analyses
+docs/REPORT_STAGE4.md      # Stage 4 report, strict 5-axis audit, benchmarks & failure analyses
+docs/QUESTIONS_BY_STAGE.md # Public queries Q01-Q24 segregated by stage
 tests/test_retrieval.py    # Unit & snapshot regression tests (15 tests)
 artifacts/baselines/       # Frozen baseline answer JSONs from earlier stages
 artifacts/visual/          # Historical stage contact sheets & comparisons
@@ -38,7 +44,7 @@ AGENT_LOG.md               # Instruction / check / decision log
 CHANGELOG.md               # Stage-by-stage change history
 ```
 
-- **Note on Stage 4 benchmark (`benchmark.json`):** `240` frames / `2160` views (`9v`, `float16`, `2236.9 KiB`, `149.35 s` CPU build), `1145.9 MB` peak RAM, cold unseen `4483.5 ms/q` median (`9427.0 ms` p95, `120545.4 ms` list), warm 3-pass component-cached `13.9 ms/q` median (`199.2 ms` p95, `1773.1 ms` avg list). Strict 5-axis visual audit: **`18 / 24 EXACT`** (`0 FALSE_POS`, `0 FALSE_NEG`, `4/4` absent rejected). See [docs/REPORT_STAGE4.md](docs/REPORT_STAGE4.md).
+> **Stage 4 Summary (`benchmark.json`, `Q01`–`Q24`):** `240` frames / `2160` views (`9v`, `float16`, `2236.9 KiB`, `149.35 s` CPU build), **`1145.9 MB`** peak RAM, cold unseen **`4483.5 ms/q`** median (`9427.0 ms` p95, `120545.4 ms` list), warm 3-pass component-cached **`13.9 ms/q`** median (`199.2 ms` p95, `1773.1 ms` avg list). Strict 5-axis visual audit: **`18 / 24 EXACT`** (`0 FALSE_POS`, `0 FALSE_NEG`, `4/4` absent rejected, `20/20` present found). See [docs/REPORT_STAGE4.md](docs/REPORT_STAGE4.md).
 
 ![Final grounded contact sheet](contact_sheet.jpg)
 
@@ -269,18 +275,41 @@ hydrant, Q17 handbag) are the false rejections.
   analyses (`Q23`, `Q22`), and `artifacts/visual/contact_sheet_stage4.jpg`.
 - Tests: `python -m pytest` (or `python tests/test_retrieval.py`) — 7 tests passed.
 
-### Stage 4 Grounded Upgrade (`retrieval/`, `contact_sheet.jpg`)
+### Stage 4 Subject-First Grounded Upgrade (`retrieval/`, `contact_sheet.jpg`)
 - **Stage A:** `openai/clip-vit-base-patch32` with `4x2+full` overlapping
   square tiles (9 views/frame, `scale=0.55`), blank-wall texture weighting,
-  and `float16` embeddings (`2236.9 KiB`, `149.35 s` CPU for 4 videos).
-- **Stage B:** `yolov8s-worldv2` (`imgsz=1280`, `730.8 MB` peak RAM) prompted
-  with generically parsed target noun phrases + HSV/CIELAB crop color
-  verification (`retrieval/query_parser.py`, `color_verify.py`, `verifier.py`).
-- **Benchmarks (`benchmark.py` -> `benchmark.json`):** Cold unseen median
-  `2530.1 ms/query` (`p95=8783.2 ms`, no cache); warm repeated (3 passes,
-  72 runs, probe/frame/detector cached) median `7.2 ms/query` (`p95=5530.1 ms`).
-- **Visual output:** `contact_sheet.jpg` (also saved at `artifacts/visual/contact_sheet_stage4_grounded.jpg`).
-- **Tests:** `python -m pytest` (or `python tests/test_retrieval.py`) — 10 tests passed.
+  `float16` embeddings (`2236.9 KiB`, `149.35 s` CPU for 4 videos), per-video
+  diverse candidate pool (global Top-4 + top-1 per missing video, `<= 8`),
+  `SCENE_GATE_MARGIN=0.035`, and spike-based temporal anchor gating
+  (`v_spike = v_peak - v_median`).
+- **Stage B:** `yolov8s-worldv2` (`imgsz=1280`) prompted strictly with
+  subject-first parsed target noun phrases (zero container fallbacks),
+  two-level support-ROI fallback for small tabletop items, fixed
+  query-independent generic CLIP crop contrast verification, upper-body
+  HSV/CIELAB clothing color checks, overlap-based `on`/`wearing`/`left_of`
+  (soft `in_front_of`/`behind`) co-occurrence verification, and lightweight
+  `[t-1s, t, t+1s]` ROI motion centroid deltas.
+- **Component-level caching (no query→answer cache):** in-memory YOLO-World
+  vocabulary text-feature cache (`_vocab_feat_cache`) and in-memory + disk
+  normalized `float32` CLIP crop-embedding cache (`index/crop_cache.npz`,
+  `921.5 KiB`, gitignored; kept `float32` for bit-exact `answers.json`
+  SHA-256 parity `A4D74B70D50318484E0F889E93B942BB73EAACE7B7F329A7B79014D4B1ED5ECB`).
+- **Benchmarks (`benchmark.py` → `benchmark.json`, CPU / `7.34 GB` RAM):**
+  Peak RAM **`1145.9 MB`**; cold unseen (empty caches) median **`4483.5 ms/q`**
+  (`p95=9427.0 ms`, list `120545.4 ms`); warm repeated (3 passes, 72 runs)
+  median **`13.9 ms/q`** (`p95=199.2 ms`, avg list `1773.1 ms`, `102×` speedup
+  from `1423.8 ms/q` uncached).
+- **Strict 5-axis visual audit (`Q01`–`Q24`):** **`18 / 24 EXACT`**
+  (`2 RIGHT_CLIP_WRONG_BOX`: `Q09, Q19`; `2 WRONG_TIME`: `Q13, Q22`;
+  `2 WRONG_CLIP`: `Q11, Q23`; **`0 FALSE_POS`**, **`0 FALSE_NEG`**, `4/4` absent
+  rejected). Note: `V1.mp4`/`V2.mp4` filenames are flipped relative to
+  `CREDIT.txt` (`V1` = indoor waiting area, `V2` = parking lot). Full details
+  and failure analyses in [docs/REPORT_STAGE4.md](docs/REPORT_STAGE4.md).
+- **Visual output:** `contact_sheet.jpg` (also saved at
+  `artifacts/visual/contact_sheet_stage4_grounded.jpg`) — yellow primary boxes,
+  cyan secondary anchor boxes, zoom insets for small objects (`<8%` frame area),
+  and explicit reason lines for `FOUND` / `NOT_FOUND`.
+- **Tests:** `python -m pytest -v` (or `python tests/test_retrieval.py`) — **15 tests passed**.
 
 Contact-sheet squares: with `--index index`, each frame also gets a
 square drawn around the best-matching tile region for that query
